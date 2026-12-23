@@ -429,11 +429,11 @@ that points outside that context works locally but fails image builds and
 frozen-lockfile installs in CI. Choose one of:
 
 1. **Git repository (chosen):** the package lives at
-   `git@protocol.solsynth.dev:SoSYS/island-ui.git`. Depend on a tagged
+   `https://github.com/Solsynth/island-ui.git`. Depend on a tagged
    revision and refresh the lockfile:
 
    ```
-   "@solsynth/island-ui": "git+ssh://git@protocol.solsynth.dev/SoSYS/island-ui.git#v0.1.0"
+   "@solsynth/island-ui": "git+https://github.com/Solsynth/island-ui.git#v0.1.0"
    ```
 
    `dist/` is committed per release (run `bun run build` before tagging), so
