@@ -148,12 +148,11 @@ git push origin main --tags
 ```
 
 Then move each app's dependency to the new tag (`#v0.1.1`) and refresh the
-lockfile. Git installs run the package's `prepare` script, which builds
-`dist/` — bun and npm do this; under pnpm approve the build script for the
-package once (`pnpm approve-builds` or `onlyBuiltDependencies`). Pin a tag,
-not a branch, in every app so installs are reproducible. If a machine cannot
-reach the Git server, pack the tarball and vendor it inside the consuming
-app's `web/` directory (`file:./vendor/…`) as a bridge.
+lockfile. `dist/` is committed at each release, so a Git install needs no
+build scripts — `bun run build` before `git commit` when cutting a release.
+Pin a tag, not a branch, in every app so installs are reproducible. If a
+machine cannot reach the Git server, pack the tarball and vendor it inside
+the consuming app's `web/` directory (`file:./vendor/…`) as a bridge.
 
 ## Migrating an existing console
 

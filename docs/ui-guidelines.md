@@ -436,9 +436,9 @@ frozen-lockfile installs in CI. Choose one of:
    "@solsynth/island-ui": "git+ssh://git@protocol.solsynth.dev/SoSYS/island-ui.git#v0.1.0"
    ```
 
-   Git installs run `prepare`, which builds `dist/` (bun and npm do this; pnpm
-   needs the package approved for build scripts). Tag every release; never
-   depend on a branch name in an app.
+   `dist/` is committed per release (run `bun run build` before tagging), so
+   the install runs no build scripts and works under bun, npm and pnpm alike.
+   Tag every release; never depend on a branch name in an app.
 2. **Vendored tarball (bridge):** `npm pack` in `island-ui`, commit the
    tarball under the consuming app's `web/vendor/` directory and depend on
    `file:./vendor/island-ui-x.y.z.tgz`. It stays inside the Docker context
