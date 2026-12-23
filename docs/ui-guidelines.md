@@ -16,7 +16,7 @@ route maps, shells and feature-level rationale:
 - `LightBeam/internal/express/docs/DESIGN_SYSTEM.md` (Express console)
 - `LightHouse/internal/filesystem/web/docs/design-system.md` also mirrors the module copy.
 
-The live catalog (`bun run catalog:dev` in `island-ui/`) shows every token and
+The live catalog (`bun run catalog:dev` in `IslandUI/`) shows every token and
 component in both themes; use it as the visual reference when adding screens.
 
 ## 1. Principles
@@ -429,23 +429,23 @@ that points outside that context works locally but fails image builds and
 frozen-lockfile installs in CI. Choose one of:
 
 1. **Git repository (chosen):** the package lives in the public repository
-   `https://github.com/Solsynth/island-ui.git`, so bun/npm/pnpm fetch the tag
+   `https://github.com/Solsynth/IslandUI.git`, so bun/npm/pnpm fetch the tag
    tarball with no credentials. Depend on a tagged revision and refresh the
    lockfile:
 
    ```
-   "@solsynth/island-ui": "git+https://github.com/Solsynth/island-ui.git#v0.1.0"
+   "@solsynth/island-ui": "git+https://github.com/Solsynth/IslandUI.git#v0.1.0"
    ```
 
    `dist/` is committed per release (run `bun run build` before tagging), so
    the install runs no build scripts and works under bun, npm and pnpm alike.
    Tag every release; never depend on a branch name in an app.
-2. **Vendored tarball (bridge):** `npm pack` in `island-ui`, commit the
+2. **Vendored tarball (bridge):** `npm pack` in `IslandUI`, commit the
    tarball under the consuming app's `web/vendor/` directory and depend on
    `file:./vendor/island-ui-x.y.z.tgz`. It stays inside the Docker context
    and works with `bun install --frozen-lockfile`.
 
-Do not commit sibling-repo paths (`file:../island-ui`). For local iteration,
+Do not commit sibling-repo paths (`file:../IslandUI`). For local iteration,
 `bun link` / a temporarily linked path is fine as long as it is never
 committed.
 
@@ -511,7 +511,7 @@ other consumers use vue-router and need no change.
 
 ### 10.4 Suggested rollout
 
-1. Tag `v0.1.0` in the island-ui repository (or vendor the tarball into the
+1. Tag `v0.1.0` in the IslandUI repository (or vendor the tarball into the
    first app as a bridge).
 2. **Stargate web + portal** first: they are identical copies and the source
    of the design doc; verify both themes, admin pages and the sign-in flows.

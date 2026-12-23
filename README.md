@@ -8,7 +8,7 @@ implementation of [`docs/ui-guidelines.md`](docs/ui-guidelines.md), drawn from
 FloatLand's console practice and the Stargate console design system.
 
 ```
-island-ui/
+IslandUI/
   src/styles/index.css     complete stylesheet: Tailwind 4 + daisyUI 5 + theme
   src/styles/theme.css     themes, tokens, base and component classes
   src/components/          12 Vue 3 components
@@ -130,19 +130,19 @@ bun run type-check    # vue-tsc --noEmit
 ## Installing from Git
 
 The package lives in its own repository,
-[`Solsynth/island-ui`](https://github.com/Solsynth/island-ui), and is consumed
+[`Solsynth/IslandUI`](https://github.com/Solsynth/IslandUI), and is consumed
 as a Git dependency, so isolated Docker builds stay intact — the installer
 fetches the package the same way it fetches any registry package, no sibling
 paths. The repository is public, so installs need no credentials.
 
 ```sh
-bun add "@solsynth/island-ui@git+https://github.com/Solsynth/island-ui.git#v0.1.0"
+bun add "@solsynth/island-ui@git+https://github.com/Solsynth/IslandUI.git#v0.1.0"
 ```
 
 Releasing is a version bump and a tag:
 
 ```sh
-cd island-ui
+cd IslandUI
 bun run check          # type-check, tests, library build, catalog build
 npm version patch      # 0.1.0 → 0.1.1
 git push origin main --tags
