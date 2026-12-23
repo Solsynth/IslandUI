@@ -129,12 +129,11 @@ bun run type-check    # vue-tsc --noEmit
 
 ## Installing from Git
 
-The package lives in its own private repository,
+The package lives in its own repository,
 [`Solsynth/island-ui`](https://github.com/Solsynth/island-ui), and is consumed
 as a Git dependency, so isolated Docker builds stay intact — the installer
 fetches the package the same way it fetches any registry package, no sibling
-paths. HTTPS installs use the machine's GitHub credentials; for CI, add a
-deploy key and use `git+ssh://git@github.com/Solsynth/island-ui.git`.
+paths. The repository is public, so installs need no credentials.
 
 ```sh
 bun add "@solsynth/island-ui@git+https://github.com/Solsynth/island-ui.git#v0.1.0"
