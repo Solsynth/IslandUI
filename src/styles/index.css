@@ -12,6 +12,10 @@
  */
 @import "tailwindcss";
 @import "./theme.css";
+@import "./chrome.css";
+@import "./shell.css";
+@import "./markdown.css";
+@import "./media.css";
 
 @plugin "daisyui" {
   themes: false;

@@ -19,11 +19,11 @@ type __VLS_Props = {
     workingLabel?: string;
 };
 declare const __VLS_export: import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
-    confirm: () => any;
     cancel: () => any;
+    confirm: () => any;
 }, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{
-    onConfirm?: (() => any) | undefined;
     onCancel?: (() => any) | undefined;
+    onConfirm?: (() => any) | undefined;
 }>, {
     tone: "error" | "neutral";
     busy: boolean;

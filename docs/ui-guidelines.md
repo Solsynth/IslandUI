@@ -44,6 +44,12 @@ component in both themes; use it as the visual reference when adding screens.
 7. **A field is a filled well with a floating caption.** One component and one
    class family cover every control. There is no underline, no accent bar and
    no second input style.
+8. **Chrome gives way to content.** A titlebar, app bar and footer carry
+   navigation, identity and page-level controls; they never compete with the
+   reading surface. The bar claims its tonal plate only when the page moves,
+   or stays flat on a dedicated console.
+9. **One reading surface, one media surface.** Markdown, attachments and the
+   lightbox are shared so a post reads the same in FloatLand and in a console.
 
 ## 2. Web surfaces in scope
 
@@ -75,16 +81,33 @@ several copies had already diverged in API (`CopyButton` localization,
   `status`), both themes, tokens, base chrome and component classes.
 - `src/styles/theme.css` — the same tokens, layers and `@source` directive for
   apps that already set up Tailwind themselves.
-- Twelve Vue components (see §6) with prop-driven localization and no router,
-  store or i18n dependency.
-- `catalog/` — the live visual reference and interaction check.
+- 27 Vue components (see §7) with prop-driven localization and no router,
+  store or i18n dependency, grouped into console components, chrome
+  (`AppBar`, `BrandLockup`, `AppBarNav`, `AccountMenu`, `LocaleSwitch`,
+  `ThemeToggle`, `PageFooter`), layout (`AppShell`, `SideNav`), markdown
+  (`MarkdownContent`) and media (`FileImage`, `MediaThumb`, `AttachmentItem`,
+  `AttachmentGrid`, `Lightbox`).
+- `src/styles/chrome.css`, `shell.css`, `markdown.css` and `media.css` — the
+  class layers for those groups, imported by `index.css` after `theme.css`.
+- `src/lib/` — the shared API client (`createApiClient`, `ApiError`,
+  `snakeToCamel`, `camelToSnake`), fleet configuration (`configureIsland`,
+  `getIslandConfig`), Drive file URL/kind/aspect helpers, the `useLightbox`
+  store, and the `markdown-it` reading pipeline (`renderMarkdown`,
+  `renderMarkdownSegments` with mention, sticker, highlight, spoiler, solian
+  and postEmbed plugins; raw HTML disabled).
+- `src/types/chrome.ts`, `types/shell.ts`, `types/media.ts` — exported prop
+  and data contracts (`AppBarNavItem`, `AccountMenuItem`, `SideNavItem`,
+  `FileAttachment`, …).
+- `catalog/` — the live visual reference and interaction check, now seven
+  sections (Foundations, Chrome, Layout, Components, Markdown, Media, Rules).
 
-The apps keep: shell composition (app bar, sidebars, page cards, footers),
-route tables and width tiers, Pinia stores, API clients and URL resolvers,
-i18n catalogs, theme/locale persistence, feature CSS (SnFS explorer, Express
-ledger stacking, Elecpostal mail panes, FloatLand feed/reading styles), and
-fonts. Rails and app-specific components stay app-level until a second app
-needs the same one.
+The apps keep: route tables and width tiers, Pinia stores, i18n catalogs,
+theme/locale persistence, page composition choices (which exemplar in §6
+applies per surface), feature CSS (SnFS explorer, Express ledger stacking,
+Elecpostal mail panes, portal charts and data tables), and fonts. API base
+URLs and session refresh logic stay app-owned; they are passed into
+`createApiClient` and `configureIsland`. Rails and app-specific components
+stay app-level until a second app needs the same one.
 
 ## 4. Canonical decisions
 
@@ -217,9 +240,178 @@ decoration (the skeleton sweep is the only ambient animation and stops under
 reduced motion). All transitions and animations collapse under
 `prefers-reduced-motion: reduce` (already handled in the shared CSS).
 
-## 6. Components
+## 6. Choosing a layout: three exemplars
 
-All twelve components are exported by name from `@solsynth/island-ui`. The default
+The fleet has three recurring surfaces, each proven in one app. Pick by the
+reader's job, not by app name: a tool that people keep open all day wants a
+console shell; a site that sells or explains one product wants a centered
+sheet; a reader-facing site wants a scroll-claimed bar and a reading surface.
+The components are shared across all three so an app can move a route from one
+pattern to another without leaving the system.
+
+### 6.1 Large tool with a sidebar — Express
+
+`LightBeam/internal/express/web` is the reference: a titlebar over a 15 rem
+desktop sidebar (collapsible to a 3.5 rem icon rail), a mobile drawer with
+backdrop and scroll lock, and an app bar inside the titlebar. Use for admin,
+release, workspace and multi-route consoles where navigation is persistent.
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import {
+  AppBar, AppShell, BrandLockup, LocaleSwitch, SideNav, ThemeToggle,
+  UserAvatar,
+} from '@solsynth/island-ui'
+import type { SideNavItem } from '@solsynth/island-ui'
+import { Folder16, SettingsAdjust16 } from '@carbon/icons-vue'
+
+const drawerOpen = ref(false)
+const collapsed = ref(false)
+const theme = ref<'light' | 'dark'>('light')
+const locale = ref('en')
+const nav: SideNavItem[] = [
+  { key: 'releases', label: 'Releases', icon: Folder16, to: '/releases' },
+  { key: 'settings', label: 'Settings', icon: SettingsAdjust16, to: '/settings' },
+]
+</script>
+
+<template>
+  <AppShell v-model:sidebar-open="drawerOpen" v-model:collapsed="collapsed">
+    <template #titlebar>
+      <AppBar claimed="always">
+        <template #start>
+          <BrandLockup name="Express" tagline="Release console" />
+        </template>
+        <template #actions>
+          <LocaleSwitch v-model="locale" :locales="locales" />
+          <ThemeToggle v-model="theme" />
+          <UserAvatar name="Linus" size="sm" />
+        </template>
+      </AppBar>
+    </template>
+    <template #sidebar>
+      <SideNav :items="nav" />
+    </template>
+    <RouterView />
+  </AppShell>
+</template>
+```
+
+The drawer is a `role="dialog"` with `aria-modal="true"`; the shell handles
+Escape, the backdrop and body scroll lock. A route without a sidebar (sign-in,
+device consent) keeps the same `AppBar` without `AppShell`.
+
+### 6.2 Minimal console — Stargate
+
+`LightHouse/internal/stargate/web` is the reference: a centered opaque sheet,
+`ConsolePanel` regions separated by tone rather than rules, a compact `AppBar`
+with `AppBarNav`, and a quiet `PageFooter` that carries the theme toggle and
+locale switch. Use for account, session, developer and settings surfaces where
+the page is a short form or list and the footer is the natural home for
+preferences.
+
+```vue
+<template>
+  <div class="min-h-dvh">
+    <AppBar sticky :claimed="'always'">
+      <template #start>
+        <BrandLockup name="Stargate" />
+      </template>
+      <AppBarNav :items="nav" @select="onNavigate" />
+      <template #actions>
+        <AccountMenu
+          :account="account"
+          :items="accountItems"
+          sign-in-url="/login"
+          @signout="signOut"
+        />
+      </template>
+    </AppBar>
+
+    <main class="mx-auto w-full max-w-[1120px] px-page py-section">
+      <PageHeader title="Sessions" description="Devices signed in to this account" />
+      <ConsolePanel title="Active sessions" note="3 sessions">
+        <!-- ledger or rows -->
+      </ConsolePanel>
+    </main>
+
+    <div class="mx-auto w-full max-w-[1120px] px-page">
+      <PageFooter copyright="© Solar Network">
+        <template #links>
+          <LocaleSwitch v-model="locale" :locales="locales" />
+          <ThemeToggle v-model="theme" />
+        </template>
+      </PageFooter>
+    </div>
+
+    <StatusNotice :items="notices" @dismiss="dismiss" />
+  </div>
+</template>
+```
+
+One primary surface per route; do not add a sidebar to a minimal console route
+just because the app's admin pages have one. Stargate's flow tier is 460 px for
+sign-in/recovery and 880 px for consent/account.
+
+### 6.3 Reader-facing site — FloatLand
+
+`FloatLand` is the reference: a scroll-claimed `AppBar` with the brand lockup,
+a horizontal nav and an account dropdown; a centered reading column using
+`MarkdownContent`; `AttachmentGrid` and the lightbox for post media; a
+`PageFooter` with locale and theme controls. Use for public sites where posts,
+profiles and downloads are the content.
+
+```vue
+<template>
+  <AppBar :claimed="'scroll'">
+    <template #start>
+      <BrandLockup name="FloatLand" tagline="Notes from the network" />
+    </template>
+    <AppBarNav :items="nav" @select="onNavigate" />
+    <template #actions>
+      <ThemeToggle v-model="theme" />
+      <AccountMenu :account="account" :items="accountItems" sign-in-url="/login" @signout="signOut" />
+    </template>
+  </AppBar>
+
+  <main class="mx-auto w-full max-w-[720px] px-page py-section">
+    <article class="markdown">
+      <MarkdownContent :content="post.content" />
+    </article>
+    <AttachmentGrid v-if="post.attachments.length" :attachments="post.attachments" :max-height="500" />
+  </main>
+
+  <PageFooter copyright="© Solar Network">
+    <template #links>
+      <LocaleSwitch v-model="locale" :locales="locales" />
+    </template>
+  </PageFooter>
+  <Lightbox />
+</template>
+```
+
+Feed cards and reply previews render `MarkdownContent` without `embedPosts` (a
+card inside a card reads wrong); the full post sets `:embed-posts="true"` and
+passes a `postEmbed` component. Mount `<Lightbox />` once per app page; the
+`useLightbox()` store it reads is shared by `AttachmentGrid` and
+`AttachmentItem`.
+
+### 6.4 Picking guide
+
+| Surface | Pattern | Composition |
+| --- | --- | --- |
+| Admin, release, workspace, multi-route tool | Express console | `AppShell` + `SideNav` + `AppBar` (titlebar), `claimed="always"` |
+| Account, sessions, developers, settings, sign-in | Stargate minimal | centered sheet, `AppBar` + `AppBarNav`, `ConsolePanel`, `PageFooter` with `LocaleSwitch`/`ThemeToggle` |
+| Public posts, profiles, feeds, downloads | FloatLand reader | `AppBar` with `claimed="scroll"`, `MarkdownContent`, `AttachmentGrid`, `Lightbox` |
+
+All three use the same tokens, radii, `ConsolePanel`, `PageHeader`, fields and
+notices. A route can choose its own pattern; a console's admin pages may use
+the Express shell while its developer page uses the Stargate sheet.
+
+## 7. Components
+
+All 27 components are exported by name from `@solsynth/island-ui`. The default
 export is an optional plugin that registers them as `Ui*`.
 
 ### Actions
@@ -352,10 +544,209 @@ the failure latch keys on the URL, so a replaced picture retries.
 Falls back to a monogram, then a neutral glyph. Resolve Drive file ids to
 URLs in the caller (keep the resolver beside the API client).
 
-## 7. CSS class contract
+### Chrome
 
-Everything in `theme.css` is shared; the table names what views should reach
-for instead of re-implementing.
+| Component | Props | Slots / events |
+| --- | --- | --- |
+| `AppBar` | `sticky?`, `claimed?` (`scroll` / `always` / `never`) | slots `start`, default, `actions` |
+| `BrandLockup` | `name`, `tagline?`, `src?` | — |
+| `AppBarNav` | `items: AppBarNavItem[]` | `@select(item)` |
+| `AccountMenu` | `account?`, `items?: AccountMenuItem[]`, `signInUrl?`, `signInLabel?`, `signOutLabel?` | `@signout` |
+| `LocaleSwitch` | `locales: LocaleOption[]`, `modelValue`, `label?` | `v-model` / `update:modelValue` |
+| `ThemeToggle` | `modelValue: ThemeChoice` | `v-model` / `update:modelValue` |
+| `PageFooter` | `copyright?` | slot `links` |
+
+**`AppBar`** — the sticky header above the page (`<header>`). Props: `sticky`
+(default `true`) and `claimed` (`scroll` default / `always` / `never`). With
+`scroll` it stays transparent until the page moves more than 4 px, then claims
+its tonal plate; `always` pins the plate and `never` keeps it flat. Slots:
+`start` (drawer toggle, `BrandLockup`), default (centre nav or search) and
+`actions` (right rail: `LocaleSwitch`, `ThemeToggle`, `AccountMenu`). `sticky`
+defaults to `true`; `claimed="scroll"` only listens while sticky.
+
+**`BrandLockup`** — the product lockup. Props: `name` (bold wordmark),
+`tagline` (faint second line), `src` (optional mark artwork; falls back to the
+library glyph, with failure latch keyed on the URL). The lockup links nowhere
+on its own; wrap it in `RouterLink` at the call site. The mark box is
+`aria-hidden`, so the accessible name comes from the wordmark.
+
+**`AppBarNav`** — horizontal destination strip. Props: `items:
+AppBarNavItem[]` (`key`, `label`, `icon?`, `to?`, `visible?`, `active?`);
+emits `select(item)`. Items with `to` render as route links through the host's
+global `RouterLink`; others are local buttons. An item's `active` sets
+`aria-current="page"` and `nav-tab-active`. Entries scroll horizontally and
+never shrink; `visible: false` omits an entry.
+
+**`AccountMenu`** — avatar dropdown when signed in, primary button when signed
+out. Props: `account: AccountIdentity | null` (`name`, `handle`, `avatar?`),
+`items?: AccountMenuItem[]` (`key`, `label`, `icon?`, `to?`, `external?`,
+`danger?`), `signInUrl`, `signInLabel` ("Sign in"), `signOutLabel` ("Sign
+out"); emits `signout`. It renders a native `details`/`summary` disclosure
+with `aria-haspopup="menu"` and `aria-expanded`, a `role="menu"` list with
+`menuitem` rows, an identity block and a separator before sign-out. `to` rows
+use `RouterLink`; `external` rows open a new tab; `danger` rows take the error
+tone and sign-out always does. The menu closes on a row press, on sign-out, on
+Escape and on an outside click. With no account and no `signInUrl` it renders
+nothing.
+
+**`LocaleSwitch`** — compact native `<select>` for language. Props: `locales:
+LocaleOption[]` (`value`, `label`), `modelValue`, `label` ("Language",
+visually hidden); emits `update:modelValue`. Use in the footer or app bar; it
+keeps native keyboard and mobile picker behavior.
+
+**`ThemeToggle`** — the light/dark button. Prop: `modelValue: ThemeChoice`
+(`light` | `dark`); emits `update:modelValue`. The glyph and label describe
+the action the press will take ("Switch to dark theme"), and `aria-pressed`
+reports the dark state. Wire it to the app's theme store, which writes
+`THEME_NAMES` (or removes `data-theme` to follow the OS).
+
+**`PageFooter`** — quiet page close: `copyright` on the left, `links` slot on
+the right, under a soft top rule. The row wraps on narrow viewports. Theme,
+locale and legal links belong here on reader-facing pages and minimal
+consoles.
+
+### Layout
+
+| Component | Props | Slots / events |
+| --- | --- | --- |
+| `AppShell` | `sidebarOpen?`, `collapsed?` | slots `titlebar`, `sidebar`, `sidebarFooter`, default; `update:sidebarOpen`, `update:collapsed` |
+| `SideNav` | `items: SideNavItem[]` | slot `footer`; `@select(item)` |
+
+**`AppShell`** — the console shell: sticky titlebar, desktop sidebar that
+collapses to a 3.5 rem icon rail, fixed mobile drawer with backdrop, and an
+independently scrolling `<main>`. Props (both `v-model`-capable):
+`sidebarOpen` (default `false`, `v-model:sidebar-open`) and `collapsed`
+(default `false`, `v-model:collapsed`); emits `update:sidebarOpen` and
+`update:collapsed`. Slots: `titlebar` (normally an `AppBar`), `sidebar`
+(`SideNav` and companions), `sidebarFooter` and default (content). It provides
+the collapsed state through `SHELL_COLLAPSED_KEY` so `SideNav` reacts without
+prop drilling. Escape, backdrop click and the drawer close button emit
+`update:sidebarOpen(false)`; the body gets scroll lock while the drawer is
+open. The desktop layout starts at `64rem`; below that the sidebar is a drawer.
+
+**`SideNav`** — console sidebar navigation (`<nav>`). Props: `items:
+SideNavItem[]` (`key`, `label`, `icon?`, `to?`, `visible?`, `active?`); emits
+`select(item)`; `footer` slot. Rows with `to` render through the host's global
+`RouterLink`; others are buttons. `active` fills the row and sets
+`aria-current="page"`; the active route-link class also styles. When the
+enclosing `AppShell` is collapsed, labels are hidden and each row carries
+`aria-label` and `title`.
+
+### Markdown
+
+| Component | Props | Notes |
+| --- | --- | --- |
+| `MarkdownContent` | `content`, `embedPosts?`, `postEmbed?` | renders through the shared `markdown-it` pipeline; no raw HTML |
+
+**`MarkdownContent`** — the reading surface. Props: `content` (markdown
+source), `embedPosts` (default `false`) and `postEmbed` (component that
+receives the post id as `postId`). It renders through `markdown-it` ^14 with
+`html: false`, `breaks: true`, `linkify: true` and six plugins: `mention`
+(`@user` / `@user/domain` → `.mention-chip` links), `sticker`
+(`:name+id:` → lookup against `stickerBaseUrl`), `highlight` (`==text==`),
+`spoiler` (`=!text!=` → `.spoiler` toggled by click or Enter/Space), `solian`
+(`solian://` links and `solian://files/` images) and `postEmbed` (standalone
+Solar post URLs). `embedPosts` splits post previews into segments and mounts
+`postEmbed` as a real component; without it, or without `postEmbed`, the post
+URL stays a plain link. Raw HTML is never interpreted. Wrap the component (or
+use the `.markdown` / `.markdown-compact` classes) for the reading scale.
+Feed cards and reply previews keep `embedPosts` off.
+
+### Media
+
+| Component | Props | Events / slots |
+| --- | --- | --- |
+| `FileImage` | `file?`, `src?`, `alt?`, `loading?` | slot `fallback` |
+| `MediaThumb` | `file?`, `alt?` | default slot fallback |
+| `AttachmentItem` | `attachment`, `clickable?`, `flush?`, `fit?`, `transparent?` | `@click` |
+| `AttachmentGrid` | `attachments`, `maxHeight?`, `maxVisible?`, `flush?` | opens the lightbox |
+| `Lightbox` | — (reads `useLightbox()` state) | native dialog |
+
+`FileAttachment` (`src/types/media.ts`) is the shared reference: `{ id, name,
+url?, mimeType, hasCompression?, hasThumbnail?, fileMeta }`. `FileKind` is
+`image` | `video` | `audio` | `file`. The helpers in `src/lib/files.ts`:
+`getFileUrl(id, 'thumbnail'?)`, `resolveFileUrl(file, variant?)` (absolute
+`url` wins, otherwise id against the configured drive), `getFileKind`
+(MIME-first, extension fallback), `getBlurhash` and `getAspectRatio`.
+
+**`FileImage`** — lazy Drive picture. Props: `file`, `src` (direct URL wins
+over `file`), `alt` (default `''`), `loading` (`lazy` | `eager`); `fallback`
+slot. It uses `@unlazy/vue` with a blurhash placeholder, a `.skeleton` until
+first paint and a failure fallback. Use for content images; pass a meaningful
+`alt`, or `alt=""` for decorative art.
+
+**`MediaThumb`** — cropped Drive picture for avatars, covers and row
+thumbnails. Props: `file`, `alt`; default slot fallback. It addresses the
+file id directly (not a re-signed URL) and crops with `object-cover`.
+
+**`AttachmentItem`** — one attachment tile. Props: `attachment`, `clickable`
+(default `true`), `flush`, `fit` (`cover` default / `contain`), `transparent`;
+emits `click`. Images render through `FileImage` (`alt` = file name), video
+gets a play overlay, audio and generic files get an icon card. With
+`clickable`, media opens the shared lightbox on this file and a generic file
+opens its download URL in a new tab; `clickable="false"` emits `click` so a
+parent can own the action.
+
+**`AttachmentGrid`** — the feed's attachment collection. Props: `attachments:
+FileAttachment[]`, `maxHeight` (default 500), `maxVisible` (default 6), `flush`.
+One file draws at its own aspect ratio (flush clamps the ratio to `[0.1, 10]`
+and fills empty bands with a blurred copy); several become a horizontal snap
+strip with an `n/total` counter, scroll arrows and a show-more control past
+`maxVisible`. Tiles open the lightbox on the media-only list so a PDF in the
+middle does not break stepping. It renders nothing when `attachments` is
+empty.
+
+**`Lightbox`** — the full-viewport media viewer, mounted once per app page
+(`<Lightbox />`), with no props. It reads the shared `useLightbox()` store
+(`state`, `open(attachments, index)`, `close()`, `setCurrentIndex(i)`). The
+stage is a native `<dialog aria-modal="true">`: empty-space click, Escape and
+the close button dismiss; ArrowLeft/ArrowRight step; images fade in, zoom on
+click or button and preload neighbours; video/audio autoplay with controls; a
+failed load links the file in a new tab. Closing plays an exit animation
+unless `prefers-reduced-motion: reduce`; body and document scroll are locked
+while open.
+
+### API client and configuration
+
+**`configureIsland(config)` / `getIslandConfig()`** — module-level fleet
+endpoints: `driveBaseUrl` and `stickerBaseUrl`, both defaulting to
+`https://api.solian.app`. `configureIsland` merges partial values and returns
+a copy; call it once during app bootstrap before rendering media or markdown.
+Every Drive/markdown helper reads the active config, so one call per app is
+enough.
+
+**`createApiClient(options)`** — builds one client per API mount (one per
+deployment, shared across stores and components). Options:
+
+| Option | Default | Behavior |
+| --- | --- | --- |
+| `baseUrl` | `''` | mount without trailing slash; empty keeps requests same-origin |
+| `credentials` | `include` when `baseUrl` is cross-origin, else `same-origin` | fetch credentials mode |
+| `snakeToCamel` | `true` | deep-convert response JSON keys; request bodies are sent as given |
+| `onUnauthorized` | absent | session hook called on a 401; replace later with `setOnUnauthorized(fn)` or clear with `null` |
+
+Methods: `request<T>(path, init?)` (JSON; a plain `body` is serialized with
+`Content-Type: application/json`), `requestForm<T>(path, body, init?)`
+(urlencoded `POST`), `requestBlob(path, init?)` (binary) and
+`requestPage<T>(path, init?)` (`{ data, count }`; `count` reads `X-Total`,
+falling back to the page length). Empty or `204`/`205` responses resolve to
+`undefined`.
+
+Failures throw `ApiError`: `status`, `code` (server code or `HTTP_<status>`),
+`detail?`, `traceId?`, `errors?`, `meta?`, plus `isUnauthenticated` (`status
+=== 401`) and `hasCode(code)`. The message prefers `message`, then `detail`,
+`error_description`, `error`, then the status text. On a 401 with a handler,
+concurrent failures share one in-flight `onUnauthorized()` call; after it
+settles the original request is retried once, and a second 401 throws. The
+handler's rejection is swallowed so the retry still runs. Helper functions
+`snakeToCamel` and `camelToSnake` traverse only plain objects and arrays, so
+`Date`, `Blob` and `FormData` keep their identity.
+
+## 8. CSS class contract
+
+Everything in `theme.css` plus `chrome.css`, `shell.css`, `markdown.css` and
+`media.css` is shared; the table names what views should reach for instead of
+re-implementing.
 
 | Area | Classes |
 | --- | --- |
@@ -369,13 +760,17 @@ for instead of re-implementing.
 | Chips & badges | `.chip`, `.chip-active`, `.chip-count`, `.badge`, `.dot` |
 | Notes & alerts | `.note`, `.note-error`, `.note-success`, `.note-warning`, `.note-quiet`, `.alert` |
 | Loading & motion | `.skeleton`, `.page-region`, `.step-*`, `.row-*`, `.notice-*`, `.note-in` |
+| Chrome (`chrome.css`) | `.app-bar`, `.app-bar-static`, `.is-claimed`, `.brand-lockup`, `.brand-mark`, `.brand-copy`, `.brand-name`, `.brand-tagline`, `.app-nav`, `.nav-tab`, `.nav-tab-active`, `.nav-tab-icon`, `.nav-group`, `.nav-group-chevron`, `.nav-group-drawer`, `.nav-group-drawer-inner`, `.menu-plate`, `.menu-row`, `.menu-row-danger`, `.menu-row-icon`, `.menu-sep`, `.account-trigger`, `.account-avatar`, `.account-menu-list`, `.account-menu-identity`, `.account-menu-name`, `.account-menu-handle`, `.locale-switch`, `.control-select` |
+| Shell (`shell.css`) | `.app-shell`, `.app-shell.is-collapsed`, `.app-shell-titlebar`, `.app-shell-body`, `.app-shell-sidebar`, `.app-shell-sidebar.is-open`, `.app-shell-drawer-head`, `.app-shell-drawer-label`, `.app-shell-close`, `.app-shell-sidebar-body`, `.app-shell-sidebar-footer`, `.app-shell-backdrop`, `.app-shell-content`, `.side-nav`, `.side-nav-list`, `.side-nav-item`, `.side-nav-item.is-active`, `.side-nav-icon`, `.side-nav-label`, `.side-nav-footer`, `.side-nav.is-collapsed` |
+| Markdown (`markdown.css`) | `.markdown`, `.markdown-compact`, `.mention-chip`, `.highlight`, `.spoiler`, `.spoiler.revealed`, `.sticker-img` (`data-sticker-size`, `data-standalone`) |
+| Media (`media.css`) | `.file-image`, `.file-image-img`, `.file-image-skeleton`, `.is-loaded`, `.attachment-item`, `.attachment-item-contain`, `.attachment-fallback`, `.attachment-fallback-name`, `.attachment-media`, `.attachment-video-overlay`, `.attachment-video-name`, `.attachment-play`, `.attachment-collection--flush`, `.single-attachment`, `.multi-attachment`, `.attachment-scroll`, `.attachment-counter`, `.attachment-arrow`, `.attachment-arrow-prev`, `.attachment-arrow-next`, `.lightbox`, `.lightbox.is-closing`, `.lightbox-stage`, `.lightbox-image`, `.lightbox-image.is-zoomed`, `.lightbox-video`, `.lightbox-audio`, `.lightbox-audio-name`, `.lightbox-file`, `.lightbox-failed`, `.lightbox-spinner`, `.lightbox-bar`, `.lightbox-count`, `.lightbox-actions`, `.lightbox-btn`, `.lightbox-step`, `.lightbox-step-prev`, `.lightbox-step-next`, `.lightbox-caption` |
 
 Surface tone is the separator: the page sits on `base-100`; regions on the
 sheet are `base-200`/`base-200/50` panels or `raised` sheets; rows, tiles and
 selected fills take `base-300` tints or the brand tint. Do not introduce a
 new hue.
 
-## 8. Writing and voice
+## 9. Writing and voice
 
 Write from the reader's side of the screen. Name what a control does, keep
 the same verb through the flow, and state outcomes plainly.
@@ -402,7 +797,7 @@ the same verb through the flow, and state outcomes plainly.
 Terminology (en / zh-CN): account 账号, sign in 登录, sign out 退出登录,
 session 会话, passkey 通行密钥, verification code 验证码, elevated 已提权.
 
-## 9. Accessibility floor
+## 10. Accessibility floor
 
 - Focus is always visible: a 2 px `primary` outline with 2 px offset; fields
   use an inset ring so the layout never moves.
@@ -417,10 +812,51 @@ session 会话, passkey 通行密钥, verification code 验证码, elevated 已�
 - `prefers-reduced-motion: reduce` collapses all animation and transitions.
 - Row actions are at least 24 px tall and spaced inside a 26 px control.
 - Every layout works from 360 px wide without horizontal page scroll.
+- **Landmarks:** `AppBar` renders `<header>`, `AppBarNav` and `SideNav` render
+  `<nav>`, `AppShell` renders `<main class="app-shell-content">`, and
+  `PageFooter` renders `<footer>`. Keep one `<main>` per page; content pages
+  that do not use `AppShell` supply their own. `AppBar` slot content is not a
+  landmark of its own; pass labelled navigation through `AppBarNav` or a
+  labelled `<nav>`.
+- **AppShell drawer:** the sidebar is `role="dialog"` with `aria-modal="true"`
+  and `aria-label="Sidebar"`; the close button and backdrop both carry "Close
+  sidebar". The shell closes on Escape, locks body scroll while open and
+  restores the previous overflow on close/unmount. It does not trap focus
+  itself; the drawer's close control is the first target in the drawer head,
+  and apps embedding other focusable controls in the drawer should keep focus
+  inside while it is open and return it to the trigger on close.
+- **SideNav and AppBarNav:** the current entry gets `aria-current="page"` in
+  addition to its fill class; absent `to`, rows are `<button type="button">`.
+  When the rail is collapsed, each row keeps its name through `aria-label` and
+  `title`; labels stay in the DOM with `v-show` so the name is not lost.
+- **AccountMenu:** the trigger has `aria-haspopup="menu"`,
+  `aria-expanded`, and `title`/`aria-label` of the account name; the list is
+  `role="menu"` with `menuitem` rows and a `separator`; Escape and outside
+  click close it. The avatar is decorative (`alt=""`) because the summary
+  carries the name; the fallback `UserAvatar` does the same.
+- **ThemeToggle / LocaleSwitch:** `ThemeToggle` sets `aria-pressed` for dark
+  and labels the next action; `LocaleSwitch` has a visually hidden label and
+  keeps the native select. Do not replace either with an icon-only div.
+- **Spoilers and markdown:** `MarkdownContent` renders raw HTML off; spoilers
+  are `role="button" tabindex="0" aria-expanded`, toggled by click, Enter or
+  Space through one document-level listener installed by the spoiler plugin.
+  The plugin escapes spoiler content and the `<img>` alt for stickers. Do not
+  re-enable `html: true` for user content.
+- **Images and lightbox:** `FileImage` and `MediaThumb` take an `alt`;
+  decorative art passes `alt=""`, content images pass the file name (as
+  `AttachmentItem` does). `Lightbox` is a native `<dialog aria-modal="true"
+  aria-label="Media viewer">` with a live `n / total` counter, labelled
+  previous/next/download/zoom/close buttons, ArrowLeft/ArrowRight/ Escape
+  handling, backdrop click to dismiss and scroll lock on document and body.
+  The filename caption is `aria-hidden` because it repeats the image alt. The
+  closing animation honors `prefers-reduced-motion: reduce`.
+- **Decorative marks:** `BrandLockup`'s mark box, `AppMark`/`UserAvatar`
+  glyphs and attachment/video play overlays are `aria-hidden`; the wordmark or
+  adjacent name is the accessible label.
 
-## 10. Adoption and migration
+## 11. Adoption and migration
 
-### 10.1 Distribution constraint
+### 11.1 Distribution constraint
 
 Each service's Dockerfile builds the SPA from a module-scoped context
 (`internal/stargate`, `internal/filesystem`, `internal/express`,
@@ -435,7 +871,7 @@ frozen-lockfile installs in CI. Choose one of:
    refresh the lockfile:
 
    ```
-   "@solsynth/island-ui": "git+https://src.solsynth.dev/SoSYS/IslandUI.git#v0.1.0"
+   "@solsynth/island-ui": "git+https://src.solsynth.dev/SoSYS/IslandUI.git#v0.2.0"
    ```
 
    `dist/` is committed per release (run `bun run build` before tagging), so
@@ -450,7 +886,7 @@ Do not commit sibling-repo paths (`file:../IslandUI`). For local iteration,
 `bun link` / a temporarily linked path is fine as long as it is never
 committed.
 
-### 10.2 Migration steps (any console)
+### 11.2 Migration steps (any console)
 
 1. Add the package dependency (pinned Git tag) and update the lockfile
    (`bun install`).
@@ -483,36 +919,37 @@ committed.
    - `AppMark` / `AccountAvatar` / `UserAvatar` — compute `src` with the
      app's existing media helper and pass `src`, `name`, and the new
      `shape`/`size` props; delete the local copies.
-5. Keep app-owned CSS and components: shells, navigation, charts (`StatTile`,
-   `ActivityBars`, `StatSparkline`, portal `DataTable`/`DataValue`), ticket
-   components, Express `ledger-stack`/`ledger-cards`/`.row-list`, SnFS
-   explorer (`.seg`, `.row-tile`, `.menu-trigger`, `.menu-choice`, column
-   and volume views, picker embed), Elecpostal mail panes, FloatLand reading,
-   feed, markdown, shell and file-picker styles.
+5. Keep app-owned CSS and components: charts (`StatTile`, `ActivityBars`,
+   `StatSparkline`, portal `DataTable`/`DataValue`), ticket components,
+   Express `ledger-stack`/`ledger-cards`/`.row-list`, SnFS explorer (`.seg`,
+   `.row-tile`, `.menu-trigger`, `.menu-choice`, column and volume views,
+   picker embed), Elecpostal mail panes, and FloatLand feed layout and
+   file-picker pieces. The shared chrome, shell, markdown and media layers
+   replace local duplicates when the app adopts them per §11.5.
 6. Run the app's type-check, unit tests and production build; inspect both
    themes and a 360–390 px viewport. Update any component tests that imported
    the deleted local files (move behavioural assertions to the shared
    package's tests or test the app wrapper instead).
 
-### 10.3 Project map
+### 11.3 Project map
 
 | Project | Theme change | Replace (delete local files) | Keep app-owned |
 | --- | --- | --- | --- |
-| `LightHouse/internal/stargate/web` | `stargate*` → `THEME_NAMES` | TextField, ConsolePanel, PageHeader, TabBox + `tab.ts`, StatusNotice, EmptyState, IconButton, CopyButton, ConfirmAction, AppMark, AccountAvatar, LoadingSkeleton | Shell/nav/footer, elevation sheet, captcha/QR/provider marks, admin charts, tickets, wallet, shell CSS; notice store deadlines |
+| `LightHouse/internal/stargate/web` | `stargate*` → `THEME_NAMES` | TextField, ConsolePanel, PageHeader, TabBox + `tab.ts`, StatusNotice, EmptyState, IconButton, CopyButton, ConfirmAction, AppMark, AccountAvatar, LoadingSkeleton; optionally local header/nav/footer → `AppBar`/`AppBarNav`/`AccountMenu`/`PageFooter` (§11.5) | Centered sheet and elevation, captcha/QR/provider marks, admin charts, tickets, wallet; notice store deadlines |
 | `LightHouse/internal/stargate/portal` | `stargate*` → `THEME_NAMES` | Same set as Stargate web (identical copies) | AdminRail, charts (`ActivityBars`, `StatSparkline`, `StatTile`), data (`DataTable`, `DataValue`, `DataBlock`), tickets, admin CSS |
 | `LightHouse/internal/filesystem/web` | `snfs*` → `THEME_NAMES` (ramp shifts to the shared one) | TextField, ConsolePanel, EmptyState, IconButton, CopyButton, AccountAvatar | App shell/sidebar, file views (table/grid/column/waterfall), preview components, picker embed/SDK, volume instrument, `.seg`/menu classes, `.brand-mark` asset |
-| `LightBeam/internal/express/web` | `express*` → `THEME_NAMES` | TextField, ConsolePanel, PageHeader, TabBox, StatusNotice, IconButton, CopyButton, ConfirmAction, AppMark, LoadingSkeleton | Top bar/sidebar shell, `ledger-stack`/`ledger-cards`/`.row-list`, release/artifact panels, MediaThumb/ArtworkPanel, view transitions, portal views, marketplace CSS |
+| `LightBeam/internal/express/web` | `express*` → `THEME_NAMES` | TextField, ConsolePanel, PageHeader, TabBox, StatusNotice, IconButton, CopyButton, ConfirmAction, AppMark, LoadingSkeleton; top bar/sidebar → `AppShell`/`SideNav`/`AppBar` (§11.5) | `ledger-stack`/`ledger-cards`/`.row-list`, release/artifact panels, MediaThumb/ArtworkPanel, view transitions, portal views, marketplace CSS |
 | `LightBeam/internal/valve/web` | `valve*` → `THEME_NAMES` | TextField, ConsolePanel, PageHeader, TabBox, StatusNotice, EmptyState, IconButton, CopyButton, ConfirmAction, AccountAvatar | Workspace shell/views, workspace mark (switch to `AppMark`), billing CSS, i18n-free copy updates |
 | `LightBeam/internal/elecpostal/web` | `elecpostal*` → `THEME_NAMES` | LoadingSkeleton; move `NoticeToast` to `StatusNotice`; replace dialog/confirm primitives where they duplicate `ConfirmAction` | Mail shell/rail/pane/list/message/compose CSS, `transitions.css`, compose/settings/shortcut sheets, DOMPurify body rendering |
-| `FloatLand` | Already `console*`; switch `useTheme` to `THEME_NAMES` and keep the boot script | `app/components/console/*` (TextField, ConsolePanel, PageHeader, TabBox, ConfirmAction, IconButton, LoadingSkeleton, UserAvatar) | Reading surface, feed, markdown, shell CSS, file picker pieces, `useTheme`, OG image, app-specific `shared/` components |
+| `FloatLand` | Already `console*`; switch `useTheme` to `THEME_NAMES` and keep the boot script | `app/components/console/*` (TextField, ConsolePanel, PageHeader, TabBox, ConfirmAction, IconButton, LoadingSkeleton, UserAvatar); markdown/attachment/lightbox/renderer → `MarkdownContent`/`AttachmentGrid`/`Lightbox` (§11.5) | Feed layout, appearance of post cards, file picker pieces, `useTheme`, OG image, app-specific `shared/` components |
 
 Route tabs in `FloatLand` must pass `:link-component="NuxtLink"` to `TabBox`
 (or rely on the global `RouterLink` registration if the app has it); the
 other consumers use vue-router and need no change.
 
-### 10.4 Suggested rollout
+### 11.4 Suggested rollout
 
-1. Tag `v0.1.0` in the IslandUI repository (or vendor the tarball into the
+1. Tag `v0.2.0` in the IslandUI repository (or vendor the tarball into the
    first app as a bridge).
 2. **Stargate web + portal** first: they are identical copies and the source
    of the design doc; verify both themes, admin pages and the sign-in flows.
@@ -520,15 +957,81 @@ other consumers use vue-router and need no change.
    then **Elecpostal**, **Valve** and **SnFS**. SnFS intentionally gets the
    shared ramp and field sizes; review its file explorer at both viewports.
 4. **FloatLand** last: its theme already matches; migrate the eight
-   `components/console` files and pass `NuxtLink` to `TabBox`.
+   `components/console` files, pass `NuxtLink` to `TabBox`, then swap the
+   markdown and attachment stack for the shared components (§11.5).
 5. After each app is green, delete its local duplicate files in the same
    commit as the import switch; do not leave re-export shims.
 
-## 11. Governance
+### 11.5 Adopting the v0.2.0 layers
 
-- **Tokens and classes** live only in `src/styles/theme.css` (and
-  `index.css` for the Tailwind/daisyUI wiring). A new color, radius, easing or
-  semantic role is proposed there first, with its values in both themes.
+The new styles and helpers ship inside the package: `markdown-it ^14` and
+`@unlazy/vue ^3` are runtime dependencies installed with
+`@solsynth/island-ui`, not app-installed peers. Importing `styles.css` already
+loads `chrome.css`, `shell.css`, `markdown.css` and `media.css`. Call
+`configureIsland({ driveBaseUrl, stickerBaseUrl })` once during bootstrap
+before rendering media or markdown. Each app adopts only the layers it uses;
+a console with no reader surfaces can skip the markdown and media components.
+
+**Express-style app → `AppShell` + `SideNav` + `AppBar`.** Replace the local
+top bar and sidebar markup with the shell: put the header in the `titlebar`
+slot, the existing sidebar navigation in `sidebar` (as `SideNavItem[]` with
+route `to` values and icons), and the route view in the default slot. Drive
+the shell with `v-model:sidebar-open` (mobile hamburger) and
+`v-model:collapsed` (rail toggle); `AppShell` owns the drawer dialog, Escape,
+backdrop and scroll lock, and `SideNav` reacts to the collapsed state through
+`SHELL_COLLAPSED_KEY`. Put `BrandLockup` and shell controls in `AppBar` slots
+(`start` / default / `actions`), with `claimed="always"` on the console
+titlebar. Keep app-owned screen CSS and content components (ledger stacking,
+artifact panels, workspace views); delete the old shell CSS once the markup
+matches. Routes outside the shell (sign-in, device consent) keep a plain
+`AppBar` and `PageFooter`.
+
+**Stargate-style app → `AppBar` + `AppBarNav` + `AccountMenu` +
+`PageFooter`.** Replace the local header with `AppBar`: `BrandLockup` in
+`start`, `AppBarNavItem[]` in the default slot (route `to`, icons, `active`
+from the router or a local key), and `AccountMenu` in `actions`. Pass
+`account` from the session store (`name`, `handle`, `avatar`) and `items`
+for profile/developer destinations; wire `@signout` to the store's sign-out
+call, and `signInUrl` to the sign-in route for the signed-out state. Put
+`LocaleSwitch` and `ThemeToggle` in `PageFooter`'s `links` slot; remove the
+duplicated header/footer markup and local avatar menu. Keep the centered
+opaque sheet, `ConsolePanel` regions and `PageHeader`; the app bar stays
+compact and flat (`claimed="always"` or `sticky`), never a sidebar.
+
+**FloatLand-style app → markdown pipeline and media components.** Replace the
+local markdown renderer/utilities with `MarkdownContent` (the shared
+`markdown-it` pipeline, `html: false`, mention/sticker/highlight/spoiler/
+solian/postEmbed plugins), using `embedPosts` and a `postEmbed` component on
+full post pages only. Replace local image/attachment components with
+`FileImage`, `MediaThumb`, `AttachmentItem` and `AttachmentGrid`, and mount
+one `<Lightbox />` per page; the shared `useLightbox()` store lets feed cards
+and the viewer agree on the current file. Point `configureIsland` at the
+fleet drive and sticker origins. Remove local markdown CSS and attachment CSS
+in favour of `.markdown` / `.markdown-compact` and the media classes; keep
+feed layout, card composition and `shared/` app-specific components. Do not
+re-enable raw HTML to preserve legacy content; fix or sanitize the source.
+
+**API clients → `createApiClient`.** Replace each app's fetch wrapper with one
+client per API mount: `createApiClient({ baseUrl, credentials, snakeToCamel,
+onUnauthorized })`. Wire `onUnauthorized` to the session store's refresh (or
+redirect) routine and call `setOnUnauthorized()` later if the hook changes;
+the client collapses a burst of 401s into one hook call and retries each
+refused request once. Use `request` for JSON, `requestForm` for urlencoded
+POSTs, `requestBlob` for downloads and `requestPage` for `X-Total` lists.
+Switch error handling to `ApiError` (`status`, `code`, `detail`, `errors`,
+`meta`, `isUnauthenticated`, `hasCode`) and drop local error-shape parsing;
+keep app-specific URL helpers beside the client and resolve Drive file ids
+through `getFileUrl` / `resolveFileUrl`. Call `configureIsland` with the
+app's drive/sticker deployment before mounting the app.
+
+## 12. Governance
+
+- **Tokens and classes** live in `src/styles/theme.css` and the layer files
+  `chrome.css`, `shell.css`, `markdown.css`, `media.css` (and `index.css` for
+  the Tailwind/daisyUI wiring). A new color, radius, easing or semantic role is
+  proposed there first, with its values in both themes. Shared API, config,
+  file, lightbox and markdown helpers live in `src/lib/` and are exported from
+  `src/index.ts`.
 - **Components** live in `src/components/`, are presentational, take
   localized strings as props, and must be shown in `catalog/` with their
   states. Interaction, focus, Escape handling, loading and error states all
@@ -541,20 +1044,30 @@ other consumers use vue-router and need no change.
   that require app edits are minor or major per semver and are noted in the
   adopting app's lockfile bump.
 - **Reviews**: check the `catalog/` before and after; a screen that breaks a
-  rule in §15 of the catalog (the "Before a pull request" checklist) is a
+  rule in §19 of the catalog (the "Before a pull request" checklist) is a
   proposal for a shared change, not a local exception.
 
-## 12. Reference map
+## 13. Reference map
 
 | Concern | Where |
 | --- | --- |
 | Themes, tokens, base chrome, component classes | `src/styles/theme.css` |
+| Chrome classes (app bar, nav, brand, account, theme/locale) | `src/styles/chrome.css` |
+| Shell classes (app shell, sidebar, drawer, side nav) | `src/styles/shell.css` |
+| Markdown reading surface and custom elements | `src/styles/markdown.css` |
+| Attachment, file image and lightbox classes | `src/styles/media.css` |
 | Complete stylesheet entry for apps | `src/styles/index.css` |
 | Components and package entry | `src/components/`, `src/index.ts` |
-| Shared prop types and theme contract | `src/types.ts` |
-| Package docs and component table | `README.md` |
-| Live catalog and interaction proof | `catalog/` |
+| Shared console prop types and theme contract | `src/types.ts` |
+| Chrome, shell and media contracts | `src/types/chrome.ts`, `src/types/shell.ts`, `src/types/media.ts` |
+| API client, fleet config and URL helpers | `src/lib/api.ts`, `src/lib/config.ts`, `src/lib/files.ts` |
+| Markdown pipeline and plugins | `src/lib/markdown/` |
+| Lightbox store | `src/lib/lightbox.ts` |
+| Package docs and component tables | `README.md` |
+| Live catalog and interaction proof | `catalog/` (Foundations, Chrome, Layout, Components, Markdown, Media, Rules) |
 | Stargate principles, flows and shells | `LightHouse/internal/stargate/docs/design-system.md` |
 | SnFS explorer and picker rules | `LightHouse/internal/filesystem/web/docs/design-system.md` |
 | Express release console rules | `LightBeam/internal/express/docs/DESIGN_SYSTEM.md` |
 | FloatLand console practice (ramp and classes) | `FloatLand/app/assets/css/main.css`, `FloatLand/app/components/console/` |
+| FloatLand attachment stack and lightbox | `FloatLand/app/components/` (attachment and lightbox components) |
+| FloatLand markdown utilities | FloatLand shared markdown renderer/plugins (ported into `src/lib/markdown/`) |

@@ -19,7 +19,7 @@ declare const __VLS_export: import("vue").DefineComponent<__VLS_Props, {}, {}, {
     src: string | null;
     name: string;
     size: number;
-    shape: "chip" | "mark" | "round";
+    shape: "mark" | "chip" | "round";
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
 declare const _default: typeof __VLS_export;
 export default _default;

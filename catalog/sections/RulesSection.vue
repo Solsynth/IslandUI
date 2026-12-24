@@ -56,10 +56,10 @@ const checklist = [
 </script>
 
 <template>
-  <!-- 13 Voice -->
+  <!-- 17 Voice -->
   <section id="voice" class="cat-section" data-nav>
     <header class="cat-section-head">
-      <span class="cat-section-num">13</span>
+      <span class="cat-section-num">17</span>
       <div>
         <h2>Voice</h2>
         <p class="cat-section-lede">
@@ -70,7 +70,7 @@ const checklist = [
     </header>
 
     <SpecEntry
-      mark="13.1"
+      mark="17.1"
       title="Plain words, same verb"
       note="A label and the toast it produces share one verb. The reader should never have to translate between the two."
     >
@@ -99,7 +99,7 @@ const checklist = [
     </SpecEntry>
 
     <SpecEntry
-      mark="13.2"
+      mark="17.2"
       title="Rules"
       note="Localized catalogs keep identical key shapes across locales; a page returns to the same state when the language changes."
     >
@@ -109,10 +109,10 @@ const checklist = [
     </SpecEntry>
   </section>
 
-  <!-- 14 Accessibility -->
+  <!-- 18 Accessibility -->
   <section id="accessibility" class="cat-section" data-nav>
     <header class="cat-section-head">
-      <span class="cat-section-num">14</span>
+      <span class="cat-section-num">18</span>
       <div>
         <h2>Accessibility</h2>
         <p class="cat-section-lede">
@@ -122,7 +122,7 @@ const checklist = [
     </header>
 
     <SpecEntry
-      mark="14.1"
+      mark="18.1"
       title="What every screen owes the reader"
       note="Check these against the real surface in both themes before opening a pull request."
     >
@@ -134,10 +134,10 @@ const checklist = [
     </SpecEntry>
   </section>
 
-  <!-- 15 Checklist -->
+  <!-- 19 Checklist -->
   <section id="checklist" class="cat-section" data-nav>
     <header class="cat-section-head">
-      <span class="cat-section-num">15</span>
+      <span class="cat-section-num">19</span>
       <div>
         <h2>Checklist</h2>
         <p class="cat-section-lede">
@@ -148,7 +148,7 @@ const checklist = [
     </header>
 
     <SpecEntry
-      mark="15.1"
+      mark="19.1"
       title="Before a pull request"
       note="A screen that breaks one of these is a design-system change waiting to be proposed, not a local exception."
     >
@@ -160,10 +160,10 @@ const checklist = [
     </SpecEntry>
   </section>
 
-  <!-- 16 Adopt -->
+  <!-- 20 Adopt -->
   <section id="adopt" class="cat-section" data-nav>
     <header class="cat-section-head">
-      <span class="cat-section-num">16</span>
+      <span class="cat-section-num">20</span>
       <div>
         <h2>Adopt</h2>
         <p class="cat-section-lede">
@@ -174,7 +174,7 @@ const checklist = [
     </header>
 
     <SpecEntry
-      mark="16.1"
+      mark="20.1"
       title="Install and import"
       note="Replace the duplicated token, base and component block in main.css with one import. Keep font imports and app-specific sections below it."
     >
@@ -186,7 +186,7 @@ const checklist = [
     </SpecEntry>
 
     <SpecEntry
-      mark="16.2"
+      mark="20.2"
       title="Use the components"
       note="Import named components directly; only the components you reference are bundled. app.use(SolarUi) is optional for prototypes."
     >
@@ -194,7 +194,7 @@ const checklist = [
     </SpecEntry>
 
     <SpecEntry
-      mark="16.3"
+      mark="20.3"
       title="What ships"
       note="Twelve components cover the surfaces every console repeated: fields, panels, tabs, dialogs, toasts, empty and loading states, marks."
     >
@@ -217,7 +217,7 @@ const checklist = [
     </SpecEntry>
 
     <SpecEntry
-      mark="16.4"
+      mark="20.4"
       title="Migrating an existing console"
       note="Move one surface at a time and run type-check, component tests and the production build after each. Isolated Docker builds need the package published or vendored; a bare file: link outside the build context will fail in CI."
     >

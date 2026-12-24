@@ -5,15 +5,19 @@
 The shared console design system for the Solar Network fleet: theme tokens,
 base chrome, component classes and Vue 3 components in one package. It is the
 implementation of [`docs/ui-guidelines.md`](docs/ui-guidelines.md), drawn from
-FloatLand's console practice and the Stargate console design system.
+FloatLand's console practice, Stargate's console design system, the Express
+console shell and FloatLand's reader-facing surfaces.
 
 ```
 IslandUI/
   src/styles/index.css     complete stylesheet: Tailwind 4 + daisyUI 5 + theme
   src/styles/theme.css     themes, tokens, base and component classes
-  src/components/          12 Vue 3 components
-  src/index.ts             package entry (components, THEME_NAMES, plugin)
+  src/styles/{chrome,shell,markdown,media}.css   new component layers
+  src/components/          27 Vue 3 components
+  src/lib/                 API client, config, files, lightbox, markdown
+  src/index.ts             package entry (components, libs, types, plugin)
   src/types.ts             ConsoleTab, NoticeItem, ThemeName
+  src/types/               chrome, shell and media contracts
   catalog/                 live catalog: every token and component, both themes
   docs/ui-guidelines.md    the design rules, component usage and migration map
 ```
@@ -26,7 +30,10 @@ bun add @solsynth/island-ui
 
 Peer requirements: `vue ^3.5`, `tailwindcss ^4`, `daisyui ^5`. Fonts stay
 app-owned (import `@fontsource/nunito` 400/600/700 and
-`@fontsource/ibm-plex-mono` 400/500, or self-host the same files).
+`@fontsource/ibm-plex-mono` 400/500, or self-host the same files). Runtime
+dependencies come with the package: `markdown-it ^14` (markdown rendering),
+`@unlazy/vue ^3` (lazy images in `FileImage`), `@carbon/icons-vue` (library
+glyphs).
 
 ## Use
 
@@ -40,6 +47,8 @@ keep app-specific sections below it:
 `styles.css` loads Tailwind CSS, daisyUI (without its optional `indicator` and
 `status` plugins), both console themes, base chrome and every component class,
 and tells Tailwind to scan the package's components for utility classes.
+`chrome.css`, `shell.css`, `markdown.css` and `media.css` are imported after
+`theme.css`.
 
 If the app already imports Tailwind and daisyUI itself, import the tokens and
 layers instead:
@@ -67,7 +76,7 @@ const name = ref('')
 </template>
 ```
 
-`app.use(SolarUi)` from the default export registers all components under
+`app.use(IslandUi)` from the default export registers all 27 components under
 `Ui*` names (`UiTextField`, `UiTabBox`, …) for prototypes and the catalog.
 
 ## Themes
@@ -90,31 +99,141 @@ document.documentElement.removeAttribute('data-theme')
 ```
 
 Apps keep their own storage keys and preference stores. `src/styles/index.css`
-documents the palette; `catalog/` shows both readings side by side.
+documents the palette; `catalog/` shows both readings side by side. `ThemeToggle`
+is a `v-model` button that emits the next `ThemeChoice` and exposes
+`aria-pressed` for the dark state.
 
-## Exports
+## Components
+
+### Console components
+
+| Export | Notes |
+| --- | --- |
+| `TextField` | `input`, `select` or `textarea` with a floating caption; `v-model`; attrs fall through to the control |
+| `ConsolePanel` | grouped region: `title`, `description`, `note`, `icon`, `tone`, `flush`; `header` / `footer` slots |
+| `PageHeader` | route title, description, `meta` and `actions` slots |
+| `TabBox` | route tabs (`to`) and local tabs; `active`, `label`, `flush`, `linkComponent`; `@select` |
+| `ConfirmAction` | native `<dialog>` confirmation; `title`, `body`, `action`, `tone`, `busy`, `cancelLabel`, `workingLabel`; `@confirm` / `@cancel` |
+| `StatusNotice` | presentational toast stack; `items`, `dismissLabel`; `@dismiss` |
+| `EmptyState` | `icon`, `title`, `body`, default slot for the next action |
+| `IconButton` | `label` (accessible name and tooltip), `tone`, `size`, `disabled`; default slot for the icon |
+| `CopyButton` | `value`, `label`, `copiedLabel`, `resetAfter`; `@copied` |
+| `LoadingSkeleton` | `variant` (`columns` / `rows` / `feed`), `rows`, `columns`, `header`, `rules`, `height`, `compact` |
+| `UserAvatar` | `src`, `name`, `size` (`xs`–`lg`), `square`; initials or glyph fallback |
+| `AppMark` | `src`, `name`, `size` (px), `shape` (`chip` / `mark` / `round`); monogram or glyph fallback |
+
+### Chrome
+
+| Export | Notes |
+| --- | --- |
+| `AppBar` | sticky header; `sticky`, `claimed` (`scroll` / `always` / `never`); `start`, default and `actions` slots |
+| `BrandLockup` | mark tile, wordmark and optional `tagline`; optional `src` with glyph fallback |
+| `AppBarNav` | horizontal destination strip from `AppBarNavItem[]`; route links or local buttons; `@select` |
+| `AccountMenu` | signed-in avatar dropdown (`items` rows, `@signout`) or signed-out sign-in button (`signInUrl`, `signInLabel`, `signOutLabel`) |
+| `LocaleSwitch` | native compact select from `LocaleOption[]`; `v-model`, `label` |
+| `ThemeToggle` | light/dark button; `v-model` `ThemeChoice`, action-named label, `aria-pressed` |
+| `PageFooter` | quiet footer row; `copyright` prop, `links` slot |
+
+### Layout
+
+| Export | Notes |
+| --- | --- |
+| `AppShell` | titlebar + desktop sidebar (collapsible icon rail) + mobile drawer; `v-model:sidebar-open`, `v-model:collapsed`; `titlebar`, `sidebar`, `sidebarFooter` and default slots |
+| `SideNav` | console sidebar rows from `SideNavItem[]`; route links or local buttons; `@select`; `footer` slot; reads the shell's collapsed state |
+
+### Markdown
+
+| Export | Notes |
+| --- | --- |
+| `MarkdownContent` | renders `content` with the shared `markdown-it` pipeline; `embedPosts` turns a standalone Solar post link into a preview via the `postEmbed` component (plain link when absent) |
+
+### Media
+
+| Export | Notes |
+| --- | --- |
+| `FileImage` | lazy Drive picture; `file`, `src`, `alt`, `loading`; blurhash placeholder, skeleton and `fallback` slot |
+| `MediaThumb` | cropped Drive picture for avatars, covers and rows; `file`, `alt`; default slot fallback |
+| `AttachmentItem` | one attachment tile (image, video, audio, file); `attachment`, `clickable`, `flush`, `fit`, `transparent`; `@click` |
+| `AttachmentGrid` | single box at the file's ratio or a horizontal snap strip; `attachments`, `maxHeight`, `maxVisible`, `flush`; tiles open the lightbox |
+| `Lightbox` | full-viewport `<dialog>` viewer fed by the `useLightbox()` store; arrows, zoom, download, Escape and backdrop close |
+
+### Exports
 
 | Export | Kind | Notes |
 | --- | --- | --- |
-| `TextField` | component | `input`, `select` or `textarea` with a floating caption; `v-model`; attrs fall through to the control |
-| `ConsolePanel` | component | grouped region: `title`, `description`, `note`, `icon`, `tone`, `flush`; `header` / `footer` slots |
-| `PageHeader` | component | route title, description, `meta` and `actions` slots |
-| `TabBox` | component | route tabs (`to`) and local tabs; `active`, `label`, `flush`, `linkComponent`; `@select` |
-| `ConfirmAction` | component | native `<dialog>` confirmation; `title`, `body`, `action`, `tone`, `busy`, `cancelLabel`, `workingLabel`; `@confirm` / `@cancel` |
-| `StatusNotice` | component | presentational toast stack; `items`, `dismissLabel`; `@dismiss` |
-| `EmptyState` | component | `icon`, `title`, `body`, default slot for the next action |
-| `IconButton` | component | `label` (accessible name and tooltip), `tone`, `size`, `disabled`; default slot for the icon |
-| `CopyButton` | component | `value`, `label`, `copiedLabel`, `resetAfter`; `@copied` |
-| `LoadingSkeleton` | component | `variant` (`columns` / `rows` / `feed`), `rows`, `columns`, `header`, `rules`, `height`, `compact` |
-| `UserAvatar` | component | `src`, `name`, `size` (`xs`–`lg`), `square`; initials or glyph fallback |
-| `AppMark` | component | `src`, `name`, `size` (px), `shape` (`chip` / `mark` / `round`); monogram or glyph fallback |
 | `THEME_NAMES` | const | `{ light: 'console-light', dark: 'console' }` |
-| `components` | const | map of `Ui*` global names to components |
-| `ConsoleTab`, `NoticeItem`, `ThemeName` | types | shared prop types |
+| `components` | const | map of all 27 `Ui*` global names to components |
+| `configureIsland`, `getIslandConfig` | functions | module-level `driveBaseUrl` / `stickerBaseUrl` for media and markdown helpers; defaults point at `https://api.solian.app` |
+| `createApiClient` | function | shared API client for one mount; see below |
+| `ApiError` | class | typed API failure: `status`, `code`, `detail?`, `traceId?`, `errors?`, `meta?`; `isUnauthenticated`, `hasCode(code)` |
+| `snakeToCamel`, `camelToSnake` | functions | deep key conversion over plain objects and arrays |
+| `renderMarkdown`, `renderMarkdownSegments` | functions | `markdown-it` pipeline output (`html: false`); `renderMarkdownSegments` splits out post embeds |
+| `getFileUrl`, `resolveFileUrl`, `getFileKind`, `getBlurhash`, `getAspectRatio` | functions | Drive URL and attachment metadata helpers |
+| `useLightbox` | function | app-wide viewer store: `state`, `open(attachments, index)`, `close()`, `setCurrentIndex(i)` |
+| `ConsoleTab`, `NoticeItem`, `ThemeName` | types | shared console prop types |
+| `SideNavItem`, `FileAttachment`, `FileKind` | types | shell and media contracts |
+| `AppBarNavItem`, `AccountIdentity`, `AccountMenuItem`, `AppBarClaimed`, `ThemeChoice`, `LocaleOption`, `IslandConfig`, `ApiClient*`, `ApiPage`, `MarkdownSegment`, … | types | chrome, config, API and markdown contracts |
 
-`TabBox` resolves the host app's globally registered `RouterLink` and carries
-no router dependency. Pass `linkComponent` when the app uses its own link
-(e.g. `NuxtLink`).
+## API client and config
+
+`configureIsland({ driveBaseUrl, stickerBaseUrl })` points `getFileUrl`,
+`resolveFileUrl`, `FileImage`, `MediaThumb`, `AttachmentItem`, the lightbox and
+the markdown sticker/solian plugins at a fleet deployment. Call it once during
+app bootstrap before rendering media. `getIslandConfig()` returns a copy.
+
+`createApiClient(options)` builds one client per API mount:
+
+| Option | Default | Notes |
+| --- | --- | --- |
+| `baseUrl` | `''` | mount without a trailing slash; empty keeps requests same-origin |
+| `credentials` | `include` cross-origin, `same-origin` otherwise | fetch credentials mode |
+| `snakeToCamel` | `true` | convert response JSON keys to camelCase; requests are sent as given |
+| `onUnauthorized` | none | session hook for 401; replace later with `client.setOnUnauthorized(fn)` or clear with `null` |
+
+Methods:
+
+| Method | Notes |
+| --- | --- |
+| `request<T>(path, init?)` | JSON request; a plain object `body` is serialized with `Content-Type: application/json` |
+| `requestForm<T>(path, body, init?)` | urlencoded `POST` (`application/x-www-form-urlencoded`) |
+| `requestBlob(path, init?)` | binary download |
+| `requestPage<T>(path, init?)` | `{ data, count }`; `count` comes from `X-Total`, falling back to the page length |
+
+Failures throw `ApiError`. On a 401 with a handler, concurrent failures share one
+in-flight `onUnauthorized()` call; the request is retried once after it settles,
+and the retried 401 throws.
+
+```ts
+import { configureIsland, createApiClient } from '@solsynth/island-ui'
+
+configureIsland({ driveBaseUrl: 'https://api.solian.app' })
+
+export const api = createApiClient({
+  baseUrl: '/api',
+  onUnauthorized: () => session.refresh(),
+})
+```
+
+## Markdown
+
+`renderMarkdown(content, { embedPosts? })` runs `markdown-it` with
+`html: false`, `breaks: true`, `linkify: true` and six plugins: `mention`
+(`@user` / `@user/domain` chips), `sticker` (`:name+id:` lookup against
+`stickerBaseUrl`), `highlight` (`==text==`), `spoiler` (`=!text!=`, click or
+Enter/Space to reveal), `solian` (`solian://` links and file images) and
+`postEmbed` (standalone Solar post links, rendered as segments for
+`MarkdownContent`). Raw HTML stays escaped; use `MarkdownContent` rather than
+`v-html` so post previews mount as real components.
+
+## Media
+
+`FileAttachment` (`src/types/media.ts`) is the shared file reference:
+`{ id, name, url?, mimeType, hasCompression?, hasThumbnail?, fileMeta }`.
+`resolveFileUrl(file, 'thumbnail'?)` prefers an absolute `url`, otherwise builds
+`{driveBaseUrl}/drive/files/{id}`. `FileImage` lazy-loads through `@unlazy/vue`
+with a blurhash placeholder and skeleton; `AttachmentGrid` and `AttachmentItem`
+open media in the shared `Lightbox`, which is mounted once per page and driven
+by `useLightbox()`.
 
 ## Scripts
 
@@ -138,7 +257,7 @@ paths. The repository allows anonymous HTTPS reads, so installs need no
 credentials; contributors push over SSH.
 
 ```sh
-bun add "@solsynth/island-ui@git+https://src.solsynth.dev/SoSYS/IslandUI.git#v0.1.0"
+bun add "@solsynth/island-ui@git+https://src.solsynth.dev/SoSYS/IslandUI.git#v0.2.0"
 ```
 
 Releasing is a version bump and a tag:
@@ -146,11 +265,11 @@ Releasing is a version bump and a tag:
 ```sh
 cd IslandUI
 bun run check          # type-check, tests, library build, catalog build
-npm version patch      # 0.1.0 → 0.1.1
+npm version minor      # 0.2.0 → 0.2.1 (or patch for fixes)
 git push origin main --tags && git push github main --tags
 ```
 
-Then move each app's dependency to the new tag (`#v0.1.1`) and refresh the
+Then move each app's dependency to the new tag (`#v0.2.1`) and refresh the
 lockfile. `dist/` is committed at each release, so a Git install needs no
 build scripts — `bun run build` before `git commit` when cutting a release.
 Pin a tag, not a branch, in every app so installs are reproducible. If a
@@ -159,7 +278,7 @@ the consuming app's `web/` directory (`file:./vendor/…`) as a bridge.
 
 ## Migrating an existing console
 
-`docs/ui-guidelines.md` §10 maps the duplicated local components to their
+`docs/ui-guidelines.md` §11 maps the duplicated local components to their
 shared replacements and lists the rollout order per web project. The short
 version:
 
@@ -171,15 +290,19 @@ version:
    props that changed (`AppMark`/`UserAvatar` take `src`; `StatusNotice` takes
    `items`; `CopyButton`, `ConfirmAction` take localized labels), then delete
    the old files.
-5. Run the app's type-check, unit tests and production build; inspect both
+5. Optionally adopt the v0.2.0 chrome/shell (`AppShell`, `SideNav`, `AppBar`),
+   markdown and media layers; wire API clients to `createApiClient` and call
+   `configureIsland()` once at boot.
+6. Run the app's type-check, unit tests and production build; inspect both
    themes and a narrow viewport.
 
 ## Catalog
 
-`catalog/` is a Vite app that exercises the library directly from `src/`:
-tokens, type roles, geometry, motion curves, every component in its states,
-the copy and accessibility rules, and the adoption snippet. It is the visual
-proof for a change to the stylesheet or any component:
+`catalog/` is a Vite app that exercises the library directly from `src/`. It has
+seven sections — Foundations, Chrome, Layout, Components, Markdown, Media and
+Rules — covering tokens, type roles, geometry, motion curves, every component in
+its states, the copy and accessibility rules, and the adoption snippet. It is
+the visual proof for a change to the stylesheet or any component:
 
 ```sh
 bun run catalog:dev

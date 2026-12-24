@@ -1,0 +1,217 @@
+/*
+ * Markdown reading surface — ported from FloatLand so post content keeps the
+ * same voice across the fleet. Every colour and corner reads from the console
+ * theme tokens; only the reading scale changes here.
+ */
+@layer components {
+  /* ── Reading surface ──────────────────────────────────────────────────
+     Long-form post content is the one place the console steps up a size: a
+     13.5 px interface is scanned, a paragraph is read, so body copy gains a
+     point and a half and the leading opens to 1.7. Links are underlined rather
+     than tinted, because a post is the one surface where a coloured word could
+     be a mention, a tag or a username and must not have to be guessed at. */
+  .markdown {
+    font-size: 15px;
+    line-height: 1.7;
+    color: var(--color-base-content);
+    overflow-wrap: anywhere;
+  }
+
+  .markdown > :first-child {
+    margin-top: 0;
+  }
+
+  .markdown > :last-child {
+    margin-bottom: 0;
+  }
+
+  .markdown p {
+    margin-block: 0.7em;
+  }
+
+  .markdown h1,
+  .markdown h2,
+  .markdown h3,
+  .markdown h4 {
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+    margin-block: 1.4em 0.6em;
+  }
+
+  .markdown h1 {
+    font-size: 1.35em;
+  }
+  .markdown h2 {
+    font-size: 1.2em;
+  }
+  .markdown h3 {
+    font-size: 1.05em;
+  }
+
+  .markdown a {
+    color: var(--color-primary);
+    text-decoration: none;
+  }
+
+  .markdown a:hover {
+    text-decoration: underline;
+  }
+
+  .markdown ul,
+  .markdown ol {
+    margin-block: 0.7em;
+    padding-inline-start: 1.4em;
+  }
+
+  .markdown ul {
+    list-style: disc;
+  }
+
+  .markdown ol {
+    list-style: decimal;
+  }
+
+  .markdown li {
+    margin-block: 0.3em;
+  }
+
+  .markdown blockquote {
+    margin-block: 0.9em;
+    padding-inline-start: 0.9em;
+    border-inline-start: 2px solid var(--color-line);
+    color: var(--color-dim);
+  }
+
+  .markdown code {
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+    padding: 0.1em 0.35em;
+    border-radius: var(--radius-mark);
+    background: color-mix(in oklab, var(--color-base-300) 55%, transparent);
+  }
+
+  .markdown pre {
+    margin-block: 0.9em;
+    padding: 0.85rem 1rem;
+    overflow-x: auto;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+    background: var(--color-base-200);
+    font-size: 12.5px;
+    line-height: 1.6;
+  }
+
+  .markdown pre code {
+    padding: 0;
+    background: none;
+    font-size: inherit;
+  }
+
+  .markdown hr {
+    margin-block: 1.4em;
+    border: 0;
+    border-top: 1px solid var(--color-line-soft);
+  }
+
+  .markdown img,
+  .markdown video {
+    max-width: 100%;
+    border-radius: var(--radius-card);
+  }
+
+  .markdown table {
+    width: 100%;
+    margin-block: 1em;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  .markdown th,
+  .markdown td {
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--color-line-soft);
+    text-align: left;
+  }
+
+  .markdown th {
+    color: var(--color-faint);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  /* A compact variant for previews: one rank down, no margin at either end. */
+  .markdown-compact {
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+
+  /* ── Markdown custom elements ──────────────────────────────────────── */
+
+  .mention-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0 0.4rem;
+    border-radius: var(--radius-chip);
+    background-color: color-mix(in oklab, var(--color-primary) 12%, transparent);
+    color: var(--color-primary);
+    font-size: 0.92em;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.2s;
+  }
+
+  .mention-chip:hover {
+    background-color: color-mix(in oklab, var(--color-primary) 22%, transparent);
+  }
+
+  .highlight,
+  mark.highlight {
+    background-color: color-mix(in oklab, var(--color-warning) 22%, transparent);
+    padding: 0 0.25rem;
+    border-radius: var(--radius-mark);
+  }
+
+  .spoiler {
+    background-color: var(--color-dim);
+    color: transparent;
+    cursor: pointer;
+    padding: 0 0.25rem;
+    border-radius: var(--radius-mark);
+    transition:
+      background-color 0.2s,
+      color 0.2s;
+    user-select: none;
+  }
+
+  .spoiler.revealed {
+    background-color: color-mix(in oklab, var(--color-base-300) 60%, transparent);
+    color: var(--color-base-content);
+  }
+
+  .sticker-img {
+    display: inline-block;
+    width: 3rem;
+    height: 3rem;
+    vertical-align: middle;
+    object-fit: contain;
+  }
+
+  .sticker-img[data-sticker-size="small"] {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .sticker-img[data-sticker-size="large"] {
+    width: 6rem;
+    height: 6rem;
+  }
+
+  .sticker-img[data-standalone="false"] {
+    margin-inline: 3px;
+  }
+}

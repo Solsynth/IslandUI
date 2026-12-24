@@ -58,7 +58,7 @@ declare const __VLS_template: () => {
 type __VLS_Slots = ReturnType<typeof __VLS_template>['__VLS_Slots'];
 declare const __VLS_base: import("vue").DefineComponent<__VLS_Props & __VLS_ModelProps, {
     focus: () => void | undefined;
-    el: import("vue").Ref<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null, HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null>;
+    el: import("vue").Ref<HTMLSelectElement | HTMLInputElement | HTMLTextAreaElement | null, HTMLSelectElement | HTMLInputElement | HTMLTextAreaElement | null>;
 }, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     "update:modelValue": (value: string | number) => any;
 }, string, import("vue").PublicProps, Readonly<__VLS_Props & __VLS_ModelProps> & Readonly<{
@@ -66,8 +66,8 @@ declare const __VLS_base: import("vue").DefineComponent<__VLS_Props & __VLS_Mode
 }>, {
     size: "xs" | "sm" | "md";
     type: string;
-    as: "input" | "select" | "textarea";
     modelValue: string | number;
+    as: "input" | "select" | "textarea";
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
 declare const __VLS_export: __VLS_WithSlots<typeof __VLS_base, __VLS_Slots>;
 declare const _default: typeof __VLS_export;
