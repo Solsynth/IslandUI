@@ -130,13 +130,15 @@ bun run type-check    # vue-tsc --noEmit
 ## Installing from Git
 
 The package lives in its own repository,
-[`Solsynth/IslandUI`](https://github.com/Solsynth/IslandUI), and is consumed
+[`SoSYS/IslandUI`](https://src.solsynth.dev/SoSYS/IslandUI) (mirrored at
+[`Solsynth/IslandUI`](https://github.com/Solsynth/IslandUI)), and is consumed
 as a Git dependency, so isolated Docker builds stay intact — the installer
 fetches the package the same way it fetches any registry package, no sibling
-paths. The repository is public, so installs need no credentials.
+paths. The repository allows anonymous HTTPS reads, so installs need no
+credentials; contributors push over SSH.
 
 ```sh
-bun add "@solsynth/island-ui@git+https://github.com/Solsynth/IslandUI.git#v0.1.0"
+bun add "@solsynth/island-ui@git+https://src.solsynth.dev/SoSYS/IslandUI.git#v0.1.0"
 ```
 
 Releasing is a version bump and a tag:
@@ -145,7 +147,7 @@ Releasing is a version bump and a tag:
 cd IslandUI
 bun run check          # type-check, tests, library build, catalog build
 npm version patch      # 0.1.0 → 0.1.1
-git push origin main --tags
+git push origin main --tags && git push github main --tags
 ```
 
 Then move each app's dependency to the new tag (`#v0.1.1`) and refresh the

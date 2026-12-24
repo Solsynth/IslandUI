@@ -428,13 +428,14 @@ Each service's Dockerfile builds the SPA from a module-scoped context
 that points outside that context works locally but fails image builds and
 frozen-lockfile installs in CI. Choose one of:
 
-1. **Git repository (chosen):** the package lives in the public repository
-   `https://github.com/Solsynth/IslandUI.git`, so bun/npm/pnpm fetch the tag
-   tarball with no credentials. Depend on a tagged revision and refresh the
-   lockfile:
+1. **Git repository (chosen):** the package lives at
+   `https://src.solsynth.dev/SoSYS/IslandUI.git` (mirrored at
+   `github.com/Solsynth/IslandUI`); anonymous HTTPS reads let bun/npm/pnpm
+   fetch the tag tarball with no credentials. Depend on a tagged revision and
+   refresh the lockfile:
 
    ```
-   "@solsynth/island-ui": "git+https://github.com/Solsynth/IslandUI.git#v0.1.0"
+   "@solsynth/island-ui": "git+https://src.solsynth.dev/SoSYS/IslandUI.git#v0.1.0"
    ```
 
    `dist/` is committed per release (run `bun run build` before tagging), so
