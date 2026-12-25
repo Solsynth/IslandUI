@@ -1,6 +1,6 @@
 {
   "name": "@solsynth/island-ui",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Solar Network console design system: shared tokens, theme CSS and Vue 3 components.",
   "license": "MIT",
   "type": "module",

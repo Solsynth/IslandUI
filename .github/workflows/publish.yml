@@ -31,7 +31,7 @@ jobs:
     needs: verify
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
       packages: write
     steps:
       - uses: actions/checkout@v4
@@ -45,10 +45,17 @@ jobs:
           scope: "@solsynth"
       - name: Install
         run: bun install --frozen-lockfile
+      - name: Pack release tarball
+        run: npm pack --pack-destination release
       - name: Publish package
-        run: npm publish
+        run: npm publish ./release/solsynth-island-ui-*.tgz
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Attach tarball to GitHub Release
+        if: github.ref_type == 'tag'
+        run: gh release create "$GITHUB_REF_NAME" release/*.tgz --title "Island UI $GITHUB_REF_NAME" --generate-notes --verify-tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Verify registry install
         run: |
           version="$(node -p "require('./package.json').version")"
