@@ -995,20 +995,22 @@ Each service's Dockerfile builds the SPA from a module-scoped context
 that points outside that context works locally but fails image builds and
 frozen-lockfile installs in CI. Choose one of:
 
-1. **Gitea npm registry (chosen):** the package is published to
-   `https://src.solsynth.dev/api/packages/SoSYS/npm/` under
-   `@solsynth/island-ui`. Add the scoped registry and a read token to the
+1. **GitHub Packages (chosen):** the package is published to
+   `https://npm.pkg.github.com` under `@solsynth/island-ui` by
+   `.github/workflows/publish.yml` on every `v*` tag, using `GITHUB_TOKEN`
+   (no local publish token). Add the scoped registry and a read token to the
    project `.npmrc` (token from a machine-level secret or environment
    substitution, never committed):
 
    ```ini
-   @solsynth:registry=https://src.solsynth.dev/api/packages/SoSYS/npm/
-   //src.solsynth.dev/api/packages/SoSYS/npm/:_authToken=${GITEA_TOKEN}
+   @solsynth:registry=https://npm.pkg.github.com
+   //npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
    ```
 
-   Then depend on an exact version (`"@solsynth/island-ui": "0.3.1"`) and
-   refresh the lockfile. Readers need `read:package`; publishers need
-   `write:package`. No build scripts run on install.
+   Then depend on an exact version (`"@solsynth/island-ui": "0.3.2"`) and
+   refresh the lockfile. Install tokens need `read:packages`. No build scripts
+   run on install. `ghcr.io` is an OCI registry, not an npm registry; this
+   library cannot be installed from it.
 2. **Git tag fallback:** the same repository is
    `https://src.solsynth.dev/SoSYS/IslandUI.git` (mirrored at
    `github.com/Solsynth/IslandUI`) with anonymous HTTPS reads.
@@ -1016,7 +1018,7 @@ frozen-lockfile installs in CI. Choose one of:
    credentials:
 
    ```
-   "@solsynth/island-ui": "git+https://src.solsynth.dev/SoSYS/IslandUI.git#v0.3.1"
+   "@solsynth/island-ui": "git+https://src.solsynth.dev/SoSYS/IslandUI.git#v0.3.2"
    ```
 
    Use this when a Docker build must stay credential-free; never depend on a
@@ -1096,9 +1098,9 @@ other consumers use vue-router and need no change.
 
 ### 11.4 Suggested rollout
 
-1. Publish `v0.3.1` to the Gitea npm registry (`npm publish`; the tagged Git
-   fallback stays available), or vendor the tarball into the first app as a
-   bridge.
+1. Push tag `v0.3.2` to GitHub; the `Publish` Actions workflow tests and
+   publishes to GitHub Packages (the tagged Git fallback stays available), or
+   vendor the tarball into the first app as a bridge.
 2. **Stargate web + portal** first: they are identical copies and the source
    of the design doc; verify both themes, admin pages and the sign-in flows.
 3. **Express**, the largest divergence (release console + developer portal),

@@ -24,25 +24,25 @@ IslandUI/
 
 ## Install
 
-The package is published to the Solar Network Gitea npm registry. Add the
-scoped registry and a Gitea token in the project's `.npmrc`, then install:
+The package is published to GitHub Packages from GitHub Actions. Add the
+scoped registry and a GitHub token in the project's `.npmrc`, then install:
 
 ```ini
-@solsynth:registry=https://src.solsynth.dev/api/packages/SoSYS/npm/
-//src.solsynth.dev/api/packages/SoSYS/npm/:_authToken=${GITEA_TOKEN}
+@solsynth:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
 ```
 
 ```sh
 bun add @solsynth/island-ui
 ```
 
-The token needs `read:package` for installs (and `write:package` to publish).
-Keep the token in your environment or a machine-level `.npmrc`, never in the
-repository. When a machine cannot reach or authenticate to the registry, the
-Git tag remains available as a fallback:
+The token needs the `read:packages` scope (a classic PAT or fine-grained
+token with package read access). Keep it in your environment or a
+machine-level `.npmrc`, never in the repository. When a machine cannot use the
+registry, the Git tag remains available as a credential-free fallback:
 
 ```sh
-bun add "@solsynth/island-ui@git+https://src.solsynth.dev/SoSYS/IslandUI.git#v0.3.1"
+bun add "@solsynth/island-ui@git+https://src.solsynth.dev/SoSYS/IslandUI.git#v0.3.2"
 ```
 
 Peer requirements: `vue ^3.5`, `tailwindcss ^4`, `daisyui ^5`. Fonts stay
@@ -383,24 +383,27 @@ bun run type-check    # vue-tsc --noEmit
 
 The package lives at
 [`SoSYS/IslandUI`](https://src.solsynth.dev/SoSYS/IslandUI) (mirrored at
-[`Solsynth/IslandUI`](https://github.com/Solsynth/IslandUI)). The npm registry
-at `https://src.solsynth.dev/api/packages/SoSYS/npm/` is the primary install
-channel; `publishConfig.registry` points there, so releases publish with:
+[`Solsynth/IslandUI`](https://github.com/Solsynth/IslandUI)). `.github/workflows/publish.yml`
+runs `bun run check` on every `v*` tag and publishes `@solsynth/island-ui` to
+GitHub Packages (`https://npm.pkg.github.com`) with `GITHUB_TOKEN`; no local
+token is needed for releases. Cut a release by committing the bump, tagging,
+and pushing both remotes:
 
 ```sh
 cd IslandUI
-bun run check          # type-check, tests, library build, catalog build
-npm version patch      # 0.3.1 → 0.3.2 (or minor for features)
-npm publish
+npm version patch      # 0.3.2 → 0.3.3 (or minor for features)
 git push origin main --tags && git push github main --tags
 ```
 
-Set a Gitea token with `write:package` in a machine-level `.npmrc` (not in the
-repo), then move each app's dependency to the new version and refresh its
-lockfile. `dist/` is committed as well, so a tagged Git install still works
-without build scripts when a machine cannot use the registry; pack the
-tarball into the consuming app's `web/vendor/` as a last-resort bridge. Pin
-an exact version or tag in every app so installs are reproducible.
+Move each app's dependency to the new version and refresh its lockfile.
+`dist/` is committed as well, so a tagged Git install still works without
+build scripts when a machine cannot use the registry; pack the tarball into
+the consuming app's `web/vendor/` as a last-resort bridge. Pin an exact
+version or tag in every app so installs are reproducible.
+
+> `ghcr.io` hosts OCI images, not npm packages. The component library uses the
+> GitHub npm registry; the catalog could additionally be shipped as a
+> `ghcr.io` image if a hosted preview is needed.
 
 ## Migrating an existing console
 
@@ -408,8 +411,8 @@ an exact version or tag in every app so installs are reproducible.
 shared replacements and lists the rollout order per web project. The short
 version:
 
-1. Add `@solsynth/island-ui` from the Gitea npm registry (pinned version) or
-   the tagged Git fallback; refresh the lockfile.
+1. Add `@solsynth/island-ui` from GitHub Packages (pinned version) or the
+   tagged Git fallback; refresh the lockfile.
 2. Replace the shared prefix of `main.css` with
    `@import "@solsynth/island-ui/styles.css";`.
 3. Switch theme names to `THEME_NAMES` (`console` / `console-light`).
