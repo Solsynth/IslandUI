@@ -49,3 +49,14 @@ jobs:
         run: npm publish
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Verify registry install
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          mkdir -p /tmp/island-ui-registry-check
+          cd /tmp/island-ui-registry-check
+          npm init -y >/dev/null
+          npm install --ignore-scripts --legacy-peer-deps "@solsynth/island-ui@${version}" >/dev/null
+          test -f node_modules/@solsynth/island-ui/dist/index.js
+          node -e "const p = require('./node_modules/@solsynth/island-ui/package.json'); if (p.version !== '${version}') process.exit(1)"
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
