@@ -19,6 +19,8 @@ export interface ApiErrorInit {
     errors?: string[];
     /** Extra structured context. */
     meta?: Record<string, unknown>;
+    /** The server asks the client to retry an upload through the proxy route. */
+    useProxiedUpload?: boolean;
 }
 /** A typed failure from a Solar Network API. */
 export declare class ApiError extends Error {
@@ -34,6 +36,8 @@ export declare class ApiError extends Error {
     readonly errors?: string[];
     /** Extra structured context carried by the response body. */
     readonly meta?: Record<string, unknown>;
+    /** True when the server explicitly asked for the proxied upload fallback. */
+    readonly useProxiedUpload: boolean;
     constructor(message: string, status: number, init?: ApiErrorInit);
     /** True when the request failed because the session is missing or expired. */
     get isUnauthenticated(): boolean;
@@ -51,6 +55,12 @@ export interface ApiClientOptions {
     credentials?: RequestCredentials;
     /** Convert response JSON keys from snake_case to camelCase. Defaults to true. */
     snakeToCamel?: boolean;
+    /**
+     * Extra headers attached to every request. A function is evaluated per
+     * request, so a rotating bearer token is always current. Request-specific
+     * headers override these.
+     */
+    headers?: HeadersInit | (() => HeadersInit);
     /**
      * App-provided session hook: runs once per burst of 401 responses before
      * the refused requests are retried once.
@@ -86,6 +96,12 @@ export interface ApiClient {
 export declare function snakeToCamel<T = unknown>(value: unknown): T;
 /** Recursively convert camelCase keys in an object or array to snake_case. */
 export declare function camelToSnake<T = unknown>(value: unknown): T;
+/**
+ * The credentials mode one mount uses when the caller did not choose one:
+ * cross-origin mounts need cookies included; same-origin mounts keep the
+ * browser default.
+ */
+export declare function resolveApiCredentials(baseUrl: string, explicit?: RequestCredentials): RequestCredentials;
 /**
  * Builds a client bound to one API mount. Use one client per deployment and
  * share it across stores and components.

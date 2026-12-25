@@ -20,6 +20,8 @@ export interface ApiErrorInit {
   errors?: string[]
   /** Extra structured context. */
   meta?: Record<string, unknown>
+  /** The server asks the client to retry an upload through the proxy route. */
+  useProxiedUpload?: boolean
 }
 
 /** A typed failure from a Solar Network API. */
@@ -36,6 +38,8 @@ export class ApiError extends Error {
   readonly errors?: string[]
   /** Extra structured context carried by the response body. */
   readonly meta?: Record<string, unknown>
+  /** True when the server explicitly asked for the proxied upload fallback. */
+  readonly useProxiedUpload: boolean
 
   constructor(message: string, status: number, init: ApiErrorInit = {}) {
     super(message)
@@ -46,6 +50,7 @@ export class ApiError extends Error {
     this.traceId = init.traceId
     this.errors = init.errors
     this.meta = init.meta
+    this.useProxiedUpload = init.useProxiedUpload === true
   }
 
   /** True when the request failed because the session is missing or expired. */
@@ -70,6 +75,12 @@ export interface ApiClientOptions {
   credentials?: RequestCredentials
   /** Convert response JSON keys from snake_case to camelCase. Defaults to true. */
   snakeToCamel?: boolean
+  /**
+   * Extra headers attached to every request. A function is evaluated per
+   * request, so a rotating bearer token is always current. Request-specific
+   * headers override these.
+   */
+  headers?: HeadersInit | (() => HeadersInit)
   /**
    * App-provided session hook: runs once per burst of 401 responses before
    * the refused requests are retried once.
@@ -191,6 +202,7 @@ async function parseError(response: Response): Promise<ApiError> {
         typeof meta === 'object' && meta !== null && !Array.isArray(meta)
           ? (meta as Record<string, unknown>)
           : undefined,
+      useProxiedUpload: body.use_proxied_upload === true || body.useProxiedUpload === true,
     })
   }
 
@@ -226,13 +238,27 @@ function isCrossOrigin(baseUrl: string): boolean {
 }
 
 /**
+ * The credentials mode one mount uses when the caller did not choose one:
+ * cross-origin mounts need cookies included; same-origin mounts keep the
+ * browser default.
+ */
+export function resolveApiCredentials(
+  baseUrl: string,
+  explicit?: RequestCredentials,
+): RequestCredentials {
+  if (explicit) return explicit
+  return isCrossOrigin(baseUrl) ? 'include' : 'same-origin'
+}
+
+/**
  * Builds a client bound to one API mount. Use one client per deployment and
  * share it across stores and components.
  */
 export function createApiClient(options: ApiClientOptions = {}): ApiClient {
   const baseUrl = (options.baseUrl ?? '').trim().replace(/\/+$/, '')
   const camelize = options.snakeToCamel ?? true
-  const credentials = options.credentials ?? (isCrossOrigin(baseUrl) ? 'include' : 'same-origin')
+  const credentials = resolveApiCredentials(baseUrl, options.credentials)
+  const headerOption = options.headers
   let unauthorizedHandler: UnauthorizedHandler | null = options.onUnauthorized ?? null
   let unauthorizedInFlight: Promise<void> | null = null
 
@@ -253,11 +279,28 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
     return tracked
   }
 
+  function applyDefaultHeaders(input: HeadersInit | undefined): Headers {
+    const headers = new Headers()
+    if (headerOption) {
+      const defaults = typeof headerOption === 'function' ? headerOption() : headerOption
+      new Headers(defaults).forEach((value, key) => headers.set(key, value))
+    }
+    if (input) new Headers(input).forEach((value, key) => headers.set(key, value))
+    return headers
+  }
+
   async function send(path: string, init: RequestInit): Promise<Response> {
     const url = baseUrl ? `${baseUrl}${path.startsWith('/') ? path : `/${path}`}` : path
     let retried = false
     for (;;) {
-      const response = await fetch(url, init)
+      let response: Response
+      try {
+        response = await fetch(url, init)
+      } catch (caught) {
+        if (caught instanceof DOMException && caught.name === 'AbortError') throw caught
+        const message = caught instanceof Error ? caught.message : 'The network request failed.'
+        throw new ApiError(message, 0, { code: 'NETWORK_ERROR' })
+      }
       if (response.ok) return response
       const error = await parseError(response)
       if (error.status === 401 && !retried && unauthorizedHandler !== null) {
@@ -271,7 +314,7 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
 
   function prepareJsonInit(init: ApiRequestInit | undefined, accept: string): RequestInit {
     const { body, ...rest } = init ?? {}
-    const headers = new Headers(rest.headers)
+    const headers = applyDefaultHeaders(rest.headers)
     if (!headers.has('Accept')) headers.set('Accept', accept)
     let preparedBody: BodyInit | undefined
     if (body !== undefined && body !== null) {
@@ -310,7 +353,7 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
     init?: ApiRequestInit,
   ): Promise<T> {
     const { body: _ignored, ...rest } = init ?? {}
-    const headers = new Headers(rest.headers)
+    const headers = applyDefaultHeaders(rest.headers)
     if (!headers.has('Accept')) headers.set('Accept', 'application/json')
     headers.set('Content-Type', 'application/x-www-form-urlencoded')
     const response = await send(path, {

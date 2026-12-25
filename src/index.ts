@@ -13,6 +13,8 @@ import ConsolePanel from './components/ConsolePanel.vue'
 import CopyButton from './components/CopyButton.vue'
 import EmptyState from './components/EmptyState.vue'
 import FileImage from './components/FileImage.vue'
+import FilePicker from './components/FilePicker.vue'
+import FileUpload from './components/FileUpload.vue'
 import IconButton from './components/IconButton.vue'
 import Lightbox from './components/Lightbox.vue'
 import LoadingSkeleton from './components/LoadingSkeleton.vue'
@@ -42,6 +44,8 @@ export {
   CopyButton,
   EmptyState,
   FileImage,
+  FilePicker,
+  FileUpload,
   IconButton,
   Lightbox,
   LoadingSkeleton,
@@ -78,6 +82,33 @@ export type {
   ThemeToggleProps,
 } from './types/chrome'
 export type { FileAttachment, FileKind } from './types/media'
+export type {
+  DriveBreadcrumb,
+  DriveClient,
+  DriveFile,
+  DriveFileGroup,
+  DriveFileKind,
+  DriveFileObject,
+  DriveListQuery,
+  DrivePage,
+  DrivePermissionStatus,
+  DriveUploadOptions,
+} from './types/drive'
+export { DEFAULT_FILE_PICKER_LABELS } from './types/picker'
+export type {
+  FilePickerLabels,
+  FilePickerOptions,
+  FilePickerSource,
+  FilePickerView,
+  PickedFile,
+  ResolvedFilePickerOptions,
+} from './types/picker'
+export { DEFAULT_FILE_UPLOAD_LABELS } from './types/upload'
+export type {
+  FileUploadLabels,
+  FileUploadStatus,
+  FileUploadTask,
+} from './types/upload'
 
 export { configureIsland, getIslandConfig } from './lib/config'
 export type { IslandConfig } from './lib/config'
@@ -107,6 +138,26 @@ export {
   resolveFileUrl,
 } from './lib/files'
 export { useLightbox } from './lib/lightbox'
+export { createDriveClient, getDriveApiBase, uploadDriveFile } from './lib/drive'
+export type { DriveClientOptions } from './lib/drive'
+export {
+  driveFileExtension,
+  driveFileGroup,
+  driveFileIsPublic,
+  driveFileKind,
+  driveFileMime,
+  driveFileSize,
+  formatBytes,
+  isFileSelectable,
+  normalizePickerOptions,
+  pickerAcceptAttribute,
+  toFileAttachment,
+} from './lib/driveFiles'
+export { useFilePickerBrowser } from './lib/picker'
+export type { UseFilePickerBrowserOptions } from './lib/picker'
+export { useFileUploads } from './lib/upload'
+export type { UseFileUploadsOptions } from './lib/upload'
+export { formatLabel } from './lib/labels'
 
 /** Every component the default export registers, keyed by its global name. */
 export const components = {
@@ -123,6 +174,8 @@ export const components = {
   UiCopyButton: CopyButton,
   UiEmptyState: EmptyState,
   UiFileImage: FileImage,
+  UiFilePicker: FilePicker,
+  UiFileUpload: FileUpload,
   UiIconButton: IconButton,
   UiLightbox: Lightbox,
   UiLoadingSkeleton: LoadingSkeleton,

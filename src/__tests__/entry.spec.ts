@@ -9,7 +9,7 @@ describe('@solsynth/island-ui entry', () => {
   })
 
   it('registers the whole set under stable global names', () => {
-    expect(Object.keys(components)).toHaveLength(27)
+    expect(Object.keys(components)).toHaveLength(29)
     const app = createApp({ template: '<div />' })
     app.use(IslandUi)
     expect(app.component('UiTextField')).toBe(components.UiTextField)
@@ -19,5 +19,7 @@ describe('@solsynth/island-ui entry', () => {
     expect(app.component('UiAppShell')).toBe(components.UiAppShell)
     expect(app.component('UiMarkdownContent')).toBe(components.UiMarkdownContent)
     expect(app.component('UiAttachmentGrid')).toBe(components.UiAttachmentGrid)
+    expect(app.component('UiFilePicker')).toBe(components.UiFilePicker)
+    expect(app.component('UiFileUpload')).toBe(components.UiFileUpload)
   })
 })

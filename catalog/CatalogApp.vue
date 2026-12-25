@@ -15,6 +15,7 @@ import type { ConsoleTab } from '../src'
 import SignalMark from './components/SignalMark.vue'
 import ChromeSection from './sections/ChromeSection.vue'
 import ComponentsSection from './sections/ComponentsSection.vue'
+import FilesSection from './sections/FilesSection.vue'
 import FoundationsSection from './sections/FoundationsSection.vue'
 import LayoutSection from './sections/LayoutSection.vue'
 import MarkdownSection from './sections/MarkdownSection.vue'
@@ -84,15 +85,16 @@ const navGroups = [
       { id: 'layout', num: '14', label: 'Layout' },
       { id: 'markdown', num: '15', label: 'Markdown' },
       { id: 'media', num: '16', label: 'Media' },
+      { id: 'files', num: '17', label: 'Files' },
     ],
   },
   {
     label: 'Rules',
     links: [
-      { id: 'voice', num: '17', label: 'Voice' },
-      { id: 'accessibility', num: '18', label: 'Accessibility' },
-      { id: 'checklist', num: '19', label: 'Checklist' },
-      { id: 'adopt', num: '20', label: 'Adopt' },
+      { id: 'voice', num: '18', label: 'Voice' },
+      { id: 'accessibility', num: '19', label: 'Accessibility' },
+      { id: 'checklist', num: '20', label: 'Checklist' },
+      { id: 'adopt', num: '21', label: 'Adopt' },
     ],
   },
 ]
@@ -152,7 +154,7 @@ const visibleObjects = computed(() => {
     <a class="cat-brand" href="#top" aria-label="Island UI, home">
       <SignalMark class="cat-brand-glyph" />
       <span class="cat-brand-name">Island UI</span>
-      <span class="cat-version">v0.2.0</span>
+      <span class="cat-version">v0.3.0</span>
     </a>
     <div class="cat-top-tools">
       <a class="cat-top-link" href="#checklist">Checklist</a>
@@ -202,7 +204,8 @@ const visibleObjects = computed(() => {
           <p class="cat-hero-lede">
             Island UI is the shared console language for the Solar Network fleet: one ramp, one signal
             color, one family of controls. Drawn from FloatLand's console practice and the Stargate
-            design system, it ships as tokens, CSS, an API client and twenty-seven Vue components.
+            design system, it ships as tokens, CSS, an API client, twenty-nine Vue components and a
+            native file picker and uploader that replace the old picker iframe.
           </p>
           <div class="cat-hero-actions">
             <a class="btn btn-primary btn-sm" href="#actions">Browse components</a>
@@ -211,7 +214,7 @@ const visibleObjects = computed(() => {
         </div>
 
         <div class="cat-bench">
-          <ConsolePanel title="Calibration bench" description="The shared controls, live" note="v0.2.0">
+          <ConsolePanel title="Calibration bench" description="The shared controls, live" note="v0.3.0">
             <div class="cat-stack">
               <TabBox
                 :tabs="benchTabs"
@@ -316,10 +319,11 @@ const visibleObjects = computed(() => {
       <LayoutSection />
       <MarkdownSection />
       <MediaSection />
+      <FilesSection />
       <RulesSection />
 
       <footer class="cat-foot">
-        <span>Island UI v0.2.0 · @solsynth/island-ui</span>
+        <span>Island UI v0.3.0 · @solsynth/island-ui</span>
         <span>
           Guidelines live in <code class="font-mono">island-ui/docs/ui-guidelines.md</code>
         </span>

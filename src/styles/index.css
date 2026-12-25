@@ -16,6 +16,7 @@
 @import "./shell.css";
 @import "./markdown.css";
 @import "./media.css";
+@import "./files.css";
 
 @plugin "daisyui" {
   themes: false;

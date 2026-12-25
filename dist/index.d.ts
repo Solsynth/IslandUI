@@ -12,6 +12,8 @@ import ConsolePanel from './components/ConsolePanel.vue';
 import CopyButton from './components/CopyButton.vue';
 import EmptyState from './components/EmptyState.vue';
 import FileImage from './components/FileImage.vue';
+import FilePicker from './components/FilePicker.vue';
+import FileUpload from './components/FileUpload.vue';
 import IconButton from './components/IconButton.vue';
 import Lightbox from './components/Lightbox.vue';
 import LoadingSkeleton from './components/LoadingSkeleton.vue';
@@ -26,13 +28,18 @@ import TabBox from './components/TabBox.vue';
 import TextField from './components/TextField.vue';
 import ThemeToggle from './components/ThemeToggle.vue';
 import UserAvatar from './components/UserAvatar.vue';
-export { AccountMenu, AppBar, AppBarNav, AppMark, AppShell, AttachmentGrid, AttachmentItem, BrandLockup, ConfirmAction, ConsolePanel, CopyButton, EmptyState, FileImage, IconButton, Lightbox, LoadingSkeleton, LocaleSwitch, MarkdownContent, MediaThumb, PageFooter, PageHeader, SideNav, StatusNotice, TabBox, TextField, ThemeToggle, UserAvatar, };
+export { AccountMenu, AppBar, AppBarNav, AppMark, AppShell, AttachmentGrid, AttachmentItem, BrandLockup, ConfirmAction, ConsolePanel, CopyButton, EmptyState, FileImage, FilePicker, FileUpload, IconButton, Lightbox, LoadingSkeleton, LocaleSwitch, MarkdownContent, MediaThumb, PageFooter, PageHeader, SideNav, StatusNotice, TabBox, TextField, ThemeToggle, UserAvatar, };
 export { THEME_NAMES } from './types';
 export type { ConsoleTab, NoticeItem, ThemeName } from './types';
 export { SHELL_COLLAPSED_KEY } from './types/shell';
 export type { SideNavItem } from './types/shell';
 export type { AccountIdentity, AccountMenuItem, AccountMenuProps, AppBarClaimed, AppBarNavItem, AppBarNavProps, AppBarProps, BrandLockupProps, LocaleOption, LocaleSwitchProps, PageFooterProps, ThemeChoice, ThemeToggleProps, } from './types/chrome';
 export type { FileAttachment, FileKind } from './types/media';
+export type { DriveBreadcrumb, DriveClient, DriveFile, DriveFileGroup, DriveFileKind, DriveFileObject, DriveListQuery, DrivePage, DrivePermissionStatus, DriveUploadOptions, } from './types/drive';
+export { DEFAULT_FILE_PICKER_LABELS } from './types/picker';
+export type { FilePickerLabels, FilePickerOptions, FilePickerSource, FilePickerView, PickedFile, ResolvedFilePickerOptions, } from './types/picker';
+export { DEFAULT_FILE_UPLOAD_LABELS } from './types/upload';
+export type { FileUploadLabels, FileUploadStatus, FileUploadTask, } from './types/upload';
 export { configureIsland, getIslandConfig } from './lib/config';
 export type { IslandConfig } from './lib/config';
 export { ApiError, camelToSnake, createApiClient, snakeToCamel, } from './lib/api';
@@ -41,6 +48,14 @@ export { renderMarkdown, renderMarkdownSegments, } from './lib/markdown';
 export type { MarkdownRenderOptions, MarkdownSegment } from './lib/markdown';
 export { getAspectRatio, getBlurhash, getFileKind, getFileUrl, resolveFileUrl, } from './lib/files';
 export { useLightbox } from './lib/lightbox';
+export { createDriveClient, getDriveApiBase, uploadDriveFile } from './lib/drive';
+export type { DriveClientOptions } from './lib/drive';
+export { driveFileExtension, driveFileGroup, driveFileIsPublic, driveFileKind, driveFileMime, driveFileSize, formatBytes, isFileSelectable, normalizePickerOptions, pickerAcceptAttribute, toFileAttachment, } from './lib/driveFiles';
+export { useFilePickerBrowser } from './lib/picker';
+export type { UseFilePickerBrowserOptions } from './lib/picker';
+export { useFileUploads } from './lib/upload';
+export type { UseFileUploadsOptions } from './lib/upload';
+export { formatLabel } from './lib/labels';
 /** Every component the default export registers, keyed by its global name. */
 export declare const components: {
     readonly UiAccountMenu: import("vue").DefineComponent<import(".").AccountMenuProps, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
@@ -396,6 +411,193 @@ export declare const components: {
             fallback?: (props: {}) => any;
         };
     });
+    readonly UiFilePicker: import("vue").DefineComponent<{
+        open?: boolean;
+        client?: import(".").DriveClient;
+        options?: import(".").FilePickerOptions;
+        labels?: Partial<import(".").FilePickerLabels>;
+        dismissible?: boolean;
+    }, {
+        confirm: () => void;
+        cancel: () => void;
+        clearSelection: () => void;
+        resetPicker: () => void;
+    }, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+        error: (message: string) => any;
+        "update:open": (open: boolean) => any;
+        picked: (files: import(".").PickedFile[]) => any;
+        cancelled: () => any;
+    }, string, import("vue").PublicProps, Readonly<{
+        open?: boolean;
+        client?: import(".").DriveClient;
+        options?: import(".").FilePickerOptions;
+        labels?: Partial<import(".").FilePickerLabels>;
+        dismissible?: boolean;
+    }> & Readonly<{
+        onError?: ((message: string) => any) | undefined;
+        "onUpdate:open"?: ((open: boolean) => any) | undefined;
+        onPicked?: ((files: import(".").PickedFile[]) => any) | undefined;
+        onCancelled?: (() => any) | undefined;
+    }>, {
+        open: boolean;
+        dismissible: boolean;
+    }, {}, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
+    readonly UiFileUpload: import("vue").DefineComponent<{
+        client?: import(".").DriveClient;
+        parentId?: string | null;
+        indexed?: boolean;
+        multiple?: boolean;
+        accept?: string;
+        disabled?: boolean;
+        variant?: "dropzone" | "button";
+        maxSize?: number;
+        showQueue?: boolean;
+        labels?: Partial<import(".").FileUploadLabels>;
+    }, {
+        tasks: import("vue").Ref<{
+            id: string;
+            name: string;
+            size: number;
+            progress: number;
+            status: import(".").FileUploadStatus;
+            error: string;
+            result?: {
+                id: string;
+                name: string;
+                description?: string | null | undefined;
+                accountId?: string | undefined;
+                workspaceId?: string | null | undefined;
+                poolId?: string | null | undefined;
+                objectId?: string | null | undefined;
+                parentId?: string | null | undefined;
+                indexed?: boolean | undefined;
+                isFolder: boolean;
+                isMarkedRecycle?: boolean | undefined;
+                expiredAt?: string | null | undefined;
+                fileMeta?: (Record<string, unknown> | null) | undefined;
+                userMeta?: (Record<string, unknown> | null) | undefined;
+                usage?: string | null | undefined;
+                applicationType?: string | null | undefined;
+                status?: number | undefined;
+                createdAt?: string | undefined;
+                updatedAt?: string | undefined;
+                object?: {
+                    id?: string | undefined;
+                    size?: number | undefined;
+                    mimeType?: string | undefined;
+                    hash?: string | undefined;
+                    storageKey?: string | null | undefined;
+                    meta?: (Record<string, unknown> | null) | undefined;
+                    hasCompression?: boolean | undefined;
+                    hasThumbnail?: boolean | undefined;
+                    createdAt?: string | undefined;
+                    updatedAt?: string | undefined;
+                } | null | undefined;
+                children?: /*elided*/ any[] | null | undefined;
+                childrenCount?: number | undefined;
+                permissionStatus?: {
+                    readable?: boolean | undefined;
+                    writable?: boolean | undefined;
+                    deletable?: boolean | undefined;
+                    shareable?: boolean | undefined;
+                    manageable?: boolean | undefined;
+                    visibility?: "public" | "private" | string | undefined;
+                    inheritAcl?: boolean | undefined;
+                    effectiveMask?: number | undefined;
+                    inheritedFrom?: string | null | undefined;
+                } | undefined;
+            } | undefined;
+            retryable?: boolean | undefined;
+        }[], import(".").FileUploadTask[] | {
+            id: string;
+            name: string;
+            size: number;
+            progress: number;
+            status: import(".").FileUploadStatus;
+            error: string;
+            result?: {
+                id: string;
+                name: string;
+                description?: string | null | undefined;
+                accountId?: string | undefined;
+                workspaceId?: string | null | undefined;
+                poolId?: string | null | undefined;
+                objectId?: string | null | undefined;
+                parentId?: string | null | undefined;
+                indexed?: boolean | undefined;
+                isFolder: boolean;
+                isMarkedRecycle?: boolean | undefined;
+                expiredAt?: string | null | undefined;
+                fileMeta?: (Record<string, unknown> | null) | undefined;
+                userMeta?: (Record<string, unknown> | null) | undefined;
+                usage?: string | null | undefined;
+                applicationType?: string | null | undefined;
+                status?: number | undefined;
+                createdAt?: string | undefined;
+                updatedAt?: string | undefined;
+                object?: {
+                    id?: string | undefined;
+                    size?: number | undefined;
+                    mimeType?: string | undefined;
+                    hash?: string | undefined;
+                    storageKey?: string | null | undefined;
+                    meta?: (Record<string, unknown> | null) | undefined;
+                    hasCompression?: boolean | undefined;
+                    hasThumbnail?: boolean | undefined;
+                    createdAt?: string | undefined;
+                    updatedAt?: string | undefined;
+                } | null | undefined;
+                children?: /*elided*/ any[] | null | undefined;
+                childrenCount?: number | undefined;
+                permissionStatus?: {
+                    readable?: boolean | undefined;
+                    writable?: boolean | undefined;
+                    deletable?: boolean | undefined;
+                    shareable?: boolean | undefined;
+                    manageable?: boolean | undefined;
+                    visibility?: "public" | "private" | string | undefined;
+                    inheritAcl?: boolean | undefined;
+                    effectiveMask?: number | undefined;
+                    inheritedFrom?: string | null | undefined;
+                } | undefined;
+            } | undefined;
+            retryable?: boolean | undefined;
+        }[]>;
+        busy: import("vue").ComputedRef<boolean>;
+        enqueue: (files: File[]) => string[];
+        cancel: (id: string) => void;
+        retry: (id: string) => void;
+        remove: (id: string) => void;
+        clearFinished: () => void;
+        reset: () => void;
+    }, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+        error: (message: string, file: File) => any;
+        uploaded: (file: import(".").DriveFile) => any;
+        "update:busy": (busy: boolean) => any;
+    }, string, import("vue").PublicProps, Readonly<{
+        client?: import(".").DriveClient;
+        parentId?: string | null;
+        indexed?: boolean;
+        multiple?: boolean;
+        accept?: string;
+        disabled?: boolean;
+        variant?: "dropzone" | "button";
+        maxSize?: number;
+        showQueue?: boolean;
+        labels?: Partial<import(".").FileUploadLabels>;
+    }> & Readonly<{
+        onError?: ((message: string, file: File) => any) | undefined;
+        onUploaded?: ((file: import(".").DriveFile) => any) | undefined;
+        "onUpdate:busy"?: ((busy: boolean) => any) | undefined;
+    }>, {
+        disabled: boolean;
+        indexed: boolean;
+        parentId: string | null;
+        accept: string;
+        multiple: boolean;
+        variant: "button" | "dropzone";
+        showQueue: boolean;
+    }, {}, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
     readonly UiIconButton: {
         new (...args: any[]): import("vue").CreateComponentPublicInstanceWithMixins<Readonly<{
             label: string;
@@ -467,10 +669,10 @@ export declare const components: {
     }> & Readonly<{}>, {
         header: boolean;
         height: string;
+        variant: "columns" | "rows" | "feed";
         columns: number[];
         rows: number;
         rules: boolean;
-        variant: "columns" | "rows" | "feed";
         compact: boolean;
     }, {}, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
     readonly UiLocaleSwitch: import("vue").DefineComponent<import(".").LocaleSwitchProps, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
@@ -659,7 +861,7 @@ export declare const components: {
             "onUpdate:modelValue"?: ((value: string | number) => any) | undefined;
         }>, {
             focus: () => void | undefined;
-            el: import("vue").Ref<HTMLSelectElement | HTMLInputElement | HTMLTextAreaElement | null, HTMLSelectElement | HTMLInputElement | HTMLTextAreaElement | null>;
+            el: import("vue").Ref<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null, HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null>;
         }, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
             "update:modelValue": (value: string | number) => any;
         }, import("vue").PublicProps, {
@@ -698,7 +900,7 @@ export declare const components: {
             "onUpdate:modelValue"?: ((value: string | number) => any) | undefined;
         }>, {
             focus: () => void | undefined;
-            el: import("vue").Ref<HTMLSelectElement | HTMLInputElement | HTMLTextAreaElement | null, HTMLSelectElement | HTMLInputElement | HTMLTextAreaElement | null>;
+            el: import("vue").Ref<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null, HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null>;
         }, {}, {}, {}, {
             size: "xs" | "sm" | "md";
             type: string;
@@ -732,7 +934,7 @@ export declare const components: {
         "onUpdate:modelValue"?: ((value: string | number) => any) | undefined;
     }>, {
         focus: () => void | undefined;
-        el: import("vue").Ref<HTMLSelectElement | HTMLInputElement | HTMLTextAreaElement | null, HTMLSelectElement | HTMLInputElement | HTMLTextAreaElement | null>;
+        el: import("vue").Ref<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null, HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null>;
     }, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
         "update:modelValue": (value: string | number) => any;
     }, string, {

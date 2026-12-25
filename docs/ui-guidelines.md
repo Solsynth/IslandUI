@@ -81,25 +81,30 @@ several copies had already diverged in API (`CopyButton` localization,
   `status`), both themes, tokens, base chrome and component classes.
 - `src/styles/theme.css` — the same tokens, layers and `@source` directive for
   apps that already set up Tailwind themselves.
-- 27 Vue components (see §7) with prop-driven localization and no router,
+- 29 Vue components (see §7) with prop-driven localization and no router,
   store or i18n dependency, grouped into console components, chrome
   (`AppBar`, `BrandLockup`, `AppBarNav`, `AccountMenu`, `LocaleSwitch`,
   `ThemeToggle`, `PageFooter`), layout (`AppShell`, `SideNav`), markdown
-  (`MarkdownContent`) and media (`FileImage`, `MediaThumb`, `AttachmentItem`,
-  `AttachmentGrid`, `Lightbox`).
-- `src/styles/chrome.css`, `shell.css`, `markdown.css` and `media.css` — the
-  class layers for those groups, imported by `index.css` after `theme.css`.
+  (`MarkdownContent`), media (`FileImage`, `MediaThumb`, `AttachmentItem`,
+  `AttachmentGrid`, `Lightbox`) and files (`FilePicker`, `FileUpload`).
+- `src/styles/chrome.css`, `shell.css`, `markdown.css`, `media.css` and
+  `files.css` — the class layers for those groups, imported by `index.css`
+  after `theme.css`.
 - `src/lib/` — the shared API client (`createApiClient`, `ApiError`,
   `snakeToCamel`, `camelToSnake`), fleet configuration (`configureIsland`,
-  `getIslandConfig`), Drive file URL/kind/aspect helpers, the `useLightbox`
-  store, and the `markdown-it` reading pipeline (`renderMarkdown`,
-  `renderMarkdownSegments` with mention, sticker, highlight, spoiler, solian
-  and postEmbed plugins; raw HTML disabled).
-- `src/types/chrome.ts`, `types/shell.ts`, `types/media.ts` — exported prop
-  and data contracts (`AppBarNavItem`, `AccountMenuItem`, `SideNavItem`,
-  `FileAttachment`, …).
-- `catalog/` — the live visual reference and interaction check, now seven
-  sections (Foundations, Chrome, Layout, Components, Markdown, Media, Rules).
+  `getIslandConfig`), Drive file URL/kind/aspect helpers, the native drive
+  transport (`createDriveClient` / `DriveClient`), the picker browser and
+  upload queue composables (`useFilePickerBrowser`, `useFileUploads`), the
+  `useLightbox` store, and the `markdown-it` reading pipeline
+  (`renderMarkdown`, `renderMarkdownSegments` with mention, sticker,
+  highlight, spoiler, solian and postEmbed plugins; raw HTML disabled).
+- `src/types/chrome.ts`, `types/shell.ts`, `types/media.ts`, `types/drive.ts`,
+  `types/picker.ts`, `types/upload.ts` — exported prop and data contracts
+  (`AppBarNavItem`, `AccountMenuItem`, `SideNavItem`, `FileAttachment`,
+  `DriveFile`, `FilePickerOptions`, `PickedFile`, `FileUploadLabels`, …).
+- `catalog/` — the live visual reference and interaction check, now eight
+  sections (Foundations, Chrome, Layout, Components, Markdown, Media, Files,
+  Rules).
 
 The apps keep: route tables and width tiers, Pinia stores, i18n catalogs,
 theme/locale persistence, page composition choices (which exemplar in §6
@@ -127,6 +132,8 @@ These resolve the places where the six consoles and the docs had diverged.
 | Loading placeholder | Stargate used `skullet/vue`; FloatLand used a CSS `.skeleton` sweep with a feed variant | Shared `.skeleton` CSS and `LoadingSkeleton` with `columns` / `rows` / `feed`. No `skullet` dependency. |
 | Localization | Components imported `useI18n()` and looked up `common.*` keys | Library components take labels as props (English defaults); catalogs stay app-owned. |
 | Icons | All consoles used Carbon 16; FloatLand used Lucide | Library-internal glyphs are Carbon 16. Consumer slots (`#action`, `suffixIcon`, `LoadingSkeleton`, `IconButton`) accept any icon component. |
+| Drive picking | Apps loaded `snfs-picker.js` and framed `/picker`, pausing on postMessage, bearer-handoff grants and a second stylesheet | Native `FilePicker` dialog + `FileUpload` bound to one `createDriveClient()`; no iframe, no postMessage, same theme tokens. Picked rows use camelized `DriveFile` and `PickedFile` (`id` is durable; `isPublic` reports the grant). |
+| Uploads | Each app hand-rolled upload XHR/FormData calls (FloatLand's `uploadDriveFile`, SnFS's presigned/multipart/proxy code) | `DriveClient.upload` / `FileUpload` / `useFileUploads`: presigned PUT, multipart above 64 MB, proxied fallback, progress, cancel and retry in one place. |
 
 ## 5. Foundations
 
@@ -409,9 +416,53 @@ All three use the same tokens, radii, `ConsolePanel`, `PageHeader`, fields and
 notices. A route can choose its own pattern; a console's admin pages may use
 the Express shell while its developer page uses the Stargate sheet.
 
+### 6.5 File picking and uploading
+
+The native components are the fleet default; do not embed `/picker` in an
+iframe in new work or first-party apps.
+
+- Create one client at module scope: `const drive = createDriveClient()` after
+  `configureIsland({ driveBaseUrl })`, or pass
+  `createDriveClient({ baseUrl: '/api' })` for a same-origin DysonFS master.
+  Reuse that client for every picker and uploader on the page so cookie/bearer
+  configuration lives in one place.
+- Open `FilePicker` from the action that needs a file: a toolbar's "Choose
+  files" button, a form's "Select from Drive" slot, or an artwork slot. Bind
+  `v-model:open`; the component owns the native `<dialog>`, folder trail,
+  search, keyboard navigation, selection across navigation and focus return.
+- Use `view="files"` for attachments and artwork, `view="folders"` for a
+  destination folder, and `view="any"` for mixed lists. Filter with
+  `mimeTypes` (`image/*`), `kinds` (`image`, `document`, `code`, `data`, …) or
+  `extensions`; rejected files stay visible but dimmed with "Not accepted", so
+  a person can see why a row will not select.
+- Set `upload: true` when a file may not exist yet. The Drive tab uploads into
+  the open folder (`indexed: true`); the Uploads tab uses
+  `indexed: false`/`/files/unindexed`, keeping one-off attachments out of the
+  user's folder tree. Show the Uploads tab only when the app can display an
+  unindexed file; `allowUnindexed: false` hides it.
+- `FilePicker` emits `PickedFile[]`: use `id` as the durable reference and
+  `toFileAttachment(picked)` to draw it with `FileImage`/`AttachmentGrid`.
+  Reader-facing apps that need public bytes check `picked.isPublic` (or
+  `driveFileIsPublic(picked.file)`) and send the person to share the file
+  instead of silently storing a broken reference.
+- Place `FileUpload` in a panel or form as the dropzone (default); use
+  `variant="button"` in a toolbar. Set `parentId` to the target folder and
+  `accept` / `maxSize` to match the picker's rules. Bind `@uploaded` to append
+  the committed `DriveFile`; the component handles validation, queueing,
+  progress, cancel, retry and clear-finished. `useFileUploads` exposes the same
+  queue headlessly for custom controls.
+- Translate copy with `labels` (`FilePickerLabels` / `FileUploadLabels`).
+  Defaults are English; pass a partial map from the app's i18n catalog. Keep
+  error sentences in the interface's voice ("This folder is not readable with
+  this account."), not raw server text.
+- For a bearer-token deployment pass a `headers` function that returns the
+  `Authorization: Bearer …` header to `createDriveClient`; a same-site cookie
+  deployment needs no headers. The upload proxy path uses the same headers and
+  credentials mode as JSON requests.
+
 ## 7. Components
 
-All 27 components are exported by name from `@solsynth/island-ui`. The default
+All 29 components are exported by name from `@solsynth/island-ui`. The default
 export is an optional plugin that registers them as `Ui*`.
 
 ### Actions
@@ -706,6 +757,71 @@ failed load links the file in a new tab. Closing plays an exit animation
 unless `prefers-reduced-motion: reduce`; body and document scroll are locked
 while open.
 
+### Files
+
+| Component | Props | Events |
+| --- | --- | --- |
+| `FilePicker` | `open?` (`v-model:open`), `client?`, `options?`, `labels?`, `dismissible?` | `update:open`, `picked(PickedFile[])`, `cancelled`, `error(message)` |
+| `FileUpload` | `client?`, `parentId?`, `indexed?`, `multiple?`, `accept?`, `disabled?`, `variant?`, `maxSize?`, `showQueue?`, `labels?` | `uploaded(DriveFile)`, `error(message, File)`, `update:busy(boolean)` |
+
+**`DriveClient`** (`createDriveClient(options)`) — the transport contract:
+`baseUrl`, `list(folderId, query?, signal?)`, `unindexed(query?, signal?)`,
+`breadcrumb(folderId, signal?)`, `file(fileId, signal?)`,
+`upload(file, options?)`, `cancelUpload(taskId)`. `baseUrl` defaults to
+`${configureIsland().driveBaseUrl}/drive`; pass `/api` for a same-origin
+DysonFS master. Options accept the `createApiClient` set (`credentials`,
+`headers`, `onUnauthorized`). `upload` sends a presigned PUT, switches to
+multipart above 64 MB, and falls back to the proxied form on
+`use_proxied_upload`, status 0, 404, 405 or 5xx; progress is 0–100 and an
+`AbortSignal` cancels the transfer and best-effort cancels the server task.
+The interface is structural, so tests and the catalog pass an in-memory
+`DriveClient` without network access.
+
+**`FilePicker`** — native `<dialog>` file/folder browser. `options`:
+`view` (`files` default / `folders` / `any`), `multiple` (default `false`),
+`mimeTypes`, `kinds`, `extensions`, `startFolderId`, `upload`, `allowUnindexed`
+(default `true`), `title`, `description`, `emptyHint`, `pageSize` (100). The
+Drive/Uploads source switch is hidden in `folders` view and when
+`allowUnindexed` is false. Rows are `role="option"` with `aria-selected`;
+ArrowUp/ArrowDown move focus and Enter activates; folders open in place in
+`files` view and carry a separate labelled open button in selectable views.
+Selection survives navigation; the footer shows the count and the one primary
+Select button. Dragging files over the dialog (with `upload: true`) shows a
+status overlay and uploads them: Drive tab into the open folder, Uploads tab
+as `indexed: false`. Uploaded rows that match the acceptance rules are
+auto-selected. `picked` returns `PickedFile[]` (`id`, `name`, `isFolder`,
+`mimeType`, `size`, `extension`, `kind`, `parentId`, `createdAt`, `updatedAt`,
+`isPublic`, `file`). Emits `cancelled` on close/Escape/backdrop when
+`dismissible` is true; `update:open(false)` accompanies every close or pick.
+
+**`FileUpload`** — dropzone (`variant="dropzone"`) or inline trigger
+(`variant="button"`). A hidden file input receives `accept` and `multiple`;
+drag/drop and the button feed one queue. `accept` rules follow native syntax
+(`.png`, `image/*`, exact MIME); `maxSize` is in bytes. Rejections and network
+failures become failed rows with a sentence, stably held with the `File` for
+retry (validation failures are not retryable). The queue runs two transfers
+at a time, shows a `role="progressbar"` meter per row, and offers cancel,
+retry, remove and clear-finished controls. `indexed` defaults to true;
+`parentId` sends indexed uploads to that folder. `onBeforeUnmount` aborts
+active uploads and clears the queue. Exposes its queue state
+(`tasks`, `busy`, `enqueue`, `cancel`, `retry`, `remove`, `clearFinished`,
+`reset`) for apps that need programmatic control.
+
+**`useFileUploads(options)`** — the headless queue behind `FileUpload`:
+`tasks` (`FileUploadTask[]`), `active`, `activeCount`, `busy`,
+`overallProgress`, `enqueue(files)`, `cancel(id)`, `retry(id)`, `remove(id)`,
+`clearFinished()`, `reset()`. Options: `client` (or getter), `parentId`,
+`indexed`, `poolId`, `usage`, `applicationType`, `concurrency` (2), `validate`
+(return a sentence to reject), `onUploaded`, `onFailed`.
+
+**Helpers** (`src/lib/driveFiles.ts`): `driveFileMime`, `driveFileSize`,
+`driveFileGroup`, `driveFileKind`, `driveFileExtension`, `formatBytes`,
+`normalizePickerOptions`, `isFileSelectable`, `pickerAcceptAttribute`,
+`driveFileIsPublic`, `toFileAttachment`, `localizedKindLabel`. Labels:
+`DEFAULT_FILE_PICKER_LABELS` / `DEFAULT_FILE_UPLOAD_LABELS` (exported) with
+`labels` props accepting partial overrides; `formatLabel(template, values)`
+substitutes `{name}`, `{folder}`, `{query}`, `{n}`, `{percent}`.
+
 ### API client and configuration
 
 **`configureIsland(config)` / `getIslandConfig()`** — module-level fleet
@@ -723,6 +839,7 @@ deployment, shared across stores and components). Options:
 | `baseUrl` | `''` | mount without trailing slash; empty keeps requests same-origin |
 | `credentials` | `include` when `baseUrl` is cross-origin, else `same-origin` | fetch credentials mode |
 | `snakeToCamel` | `true` | deep-convert response JSON keys; request bodies are sent as given |
+| `headers` | absent | `HeadersInit` or a function evaluated per request; caller headers override these (e.g. rotating bearer token) |
 | `onUnauthorized` | absent | session hook called on a 401; replace later with `setOnUnauthorized(fn)` or clear with `null` |
 
 Methods: `request<T>(path, init?)` (JSON; a plain `body` is serialized with
@@ -733,8 +850,10 @@ falling back to the page length). Empty or `204`/`205` responses resolve to
 `undefined`.
 
 Failures throw `ApiError`: `status`, `code` (server code or `HTTP_<status>`),
-`detail?`, `traceId?`, `errors?`, `meta?`, plus `isUnauthenticated` (`status
-=== 401`) and `hasCode(code)`. The message prefers `message`, then `detail`,
+`detail?`, `traceId?`, `errors?`, `meta?`, `useProxiedUpload`, plus
+`isUnauthenticated` (`status === 401`) and `hasCode(code)`. A failed fetch
+becomes `status: 0` with code `NETWORK_ERROR` (aborts stay `AbortError`). The
+message prefers `message`, then `detail`,
 `error_description`, `error`, then the status text. On a 401 with a handler,
 concurrent failures share one in-flight `onUnauthorized()` call; after it
 settles the original request is retried once, and a second 401 throws. The
@@ -850,6 +969,18 @@ session 会话, passkey 通行密钥, verification code 验证码, elevated 已�
   handling, backdrop click to dismiss and scroll lock on document and body.
   The filename caption is `aria-hidden` because it repeats the image alt. The
   closing animation honors `prefers-reduced-motion: reduce`.
+- **File picker and uploader:** `FilePicker` uses a native
+  `<dialog aria-modal="true">` with an accessible heading and Escape/backdrop
+  dismissal (when `dismissible`); rows form a single-select or multi-select
+  `role="listbox"` with `aria-selected`, arrow-key focus movement and Enter
+  activation. Folder rows stay focusable in files view and open on activation;
+  the separate open button names the folder it opens. The drag/upload overlay
+  is `role="status" aria-live="polite"`. `FileUpload` pairs a real `<button>`
+  with a visually hidden file input (never a styled div as the only control),
+  reports progress with `role="progressbar"` and `aria-valuenow`, and names
+  every icon action with the file name and action ("Cancel upload of …",
+  "Upload … again"). Both respect `prefers-reduced-motion`; the native dialog
+  returns focus to its trigger on close.
 - **Decorative marks:** `BrandLockup`'s mark box, `AppMark`/`UserAvatar`
   glyphs and attachment/video play overlays are `aria-hidden`; the wordmark or
   adjacent name is the accessible label.
@@ -871,7 +1002,7 @@ frozen-lockfile installs in CI. Choose one of:
    refresh the lockfile:
 
    ```
-   "@solsynth/island-ui": "git+https://src.solsynth.dev/SoSYS/IslandUI.git#v0.2.0"
+   "@solsynth/island-ui": "git+https://src.solsynth.dev/SoSYS/IslandUI.git#v0.3.0"
    ```
 
    `dist/` is committed per release (run `bun run build` before tagging), so
@@ -919,17 +1050,20 @@ committed.
    - `AppMark` / `AccountAvatar` / `UserAvatar` — compute `src` with the
      app's existing media helper and pass `src`, `name`, and the new
      `shape`/`size` props; delete the local copies.
-5. Keep app-owned CSS and components: charts (`StatTile`, `ActivityBars`,
-   `StatSparkline`, portal `DataTable`/`DataValue`), ticket components,
-   Express `ledger-stack`/`ledger-cards`/`.row-list`, SnFS explorer (`.seg`,
-   `.row-tile`, `.menu-trigger`, `.menu-choice`, column and volume views,
-   picker embed), Elecpostal mail panes, and FloatLand feed layout and
-   file-picker pieces. The shared chrome, shell, markdown and media layers
-   replace local duplicates when the app adopts them per §11.5.
-6. Run the app's type-check, unit tests and production build; inspect both
-   themes and a 360–390 px viewport. Update any component tests that imported
-   the deleted local files (move behavioural assertions to the shared
-   package's tests or test the app wrapper instead).
+ 5. Replace iframe pickers and ad-hoc uploads with the native
+    `FilePicker`/`FileUpload` (§11.6): remove `snfs-picker` script loading,
+    postMessage/grants and copied upload code.
+ 6. Keep app-owned CSS and components: charts (`StatTile`, `ActivityBars`,
+    `StatSparkline`, portal `DataTable`/`DataValue`), ticket components,
+    Express `ledger-stack`/`ledger-cards`/`.row-list`, SnFS explorer (`.seg`,
+    `.row-tile`, `.menu-trigger`, `.menu-choice`, column and volume views),
+    Elecpostal mail panes, and FloatLand feed layout and app-specific
+    components. The shared chrome, shell, markdown, media and files layers
+    replace local duplicates when the app adopts them per §11.5 and §11.6.
+ 7. Run the app's type-check, unit tests and production build; inspect both
+    themes and a 360–390 px viewport. Update any component tests that imported
+    the deleted local files (move behavioural assertions to the shared
+    package's tests or test the app wrapper instead).
 
 ### 11.3 Project map
 
@@ -949,18 +1083,21 @@ other consumers use vue-router and need no change.
 
 ### 11.4 Suggested rollout
 
-1. Tag `v0.2.0` in the IslandUI repository (or vendor the tarball into the
+1. Tag `v0.3.0` in the IslandUI repository (or vendor the tarball into the
    first app as a bridge).
 2. **Stargate web + portal** first: they are identical copies and the source
    of the design doc; verify both themes, admin pages and the sign-in flows.
 3. **Express**, the largest divergence (release console + developer portal),
    then **Elecpostal**, **Valve** and **SnFS**. SnFS intentionally gets the
    shared ramp and field sizes; review its file explorer at both viewports.
-4. **FloatLand** last: its theme already matches; migrate the eight
-   `components/console` files, pass `NuxtLink` to `TabBox`, then swap the
-   markdown and attachment stack for the shared components (§11.5).
-5. After each app is green, delete its local duplicate files in the same
-   commit as the import switch; do not leave re-export shims.
+ 4. **FloatLand** last: its theme already matches; migrate the eight
+    `components/console` files, pass `NuxtLink` to `TabBox`, then swap the
+    markdown and attachment stack for the shared components (§11.5).
+ 5. Replace iframe pickers and ad-hoc uploads with the native
+    `FilePicker`/`FileUpload` (§11.6): remove `snfs-picker` script loading,
+    postMessage plumbing, grant fetches and copied upload code.
+ 6. After each app is green, delete its local duplicate files in the same
+    commit as the import switch; do not leave re-export shims.
 
 ### 11.5 Adopting the v0.2.0 layers
 
@@ -1019,16 +1156,76 @@ the client collapses a burst of 401s into one hook call and retries each
 refused request once. Use `request` for JSON, `requestForm` for urlencoded
 POSTs, `requestBlob` for downloads and `requestPage` for `X-Total` lists.
 Switch error handling to `ApiError` (`status`, `code`, `detail`, `errors`,
-`meta`, `isUnauthenticated`, `hasCode`) and drop local error-shape parsing;
-keep app-specific URL helpers beside the client and resolve Drive file ids
-through `getFileUrl` / `resolveFileUrl`. Call `configureIsland` with the
-app's drive/sticker deployment before mounting the app.
+`meta`, `useProxiedUpload`, `isUnauthenticated`, `hasCode`) and drop local
+error-shape parsing; keep app-specific URL helpers beside the client and
+resolve Drive file ids through `getFileUrl` / `resolveFileUrl`. Call
+`configureIsland` with the app's drive/sticker deployment before mounting the
+app.
+
+### 11.6 Replacing the picker iframe (v0.3.0)
+
+`FilePicker` and `FileUpload` replace `snfs-picker.js`, the `/picker` frame,
+the grant endpoints and every hand-rolled upload helper for first-party apps.
+
+1. Add `import { createDriveClient } from '@solsynth/island-ui'` and create one
+   client beside the API client:
+
+   ```ts
+   configureIsland({ driveBaseUrl, stickerBaseUrl })
+   export const drive = createDriveClient()
+   ```
+
+   The default mount is `${driveBaseUrl}/drive`. If the deployment serves the
+   drive on the app's own `/api`, pass `baseUrl: '/api'`. If requests use a
+   bearer token instead of the `.solian.app` cookie, pass a `headers` function
+   returning the `Authorization: Bearer …` header; the upload proxy path reads
+   the same headers and credentials mode.
+2. Replace the call site that opened `openSnfsPicker(...)` / `pickArtwork(...)`
+   / `pickFiles(...)` with a `FilePicker` ref:
+
+   ```vue
+   <button type="button" class="btn btn-primary btn-sm" @click="pickerOpen = true">
+     Choose cover
+   </button>
+   <FilePicker
+     v-model:open="pickerOpen"
+     :client="drive"
+     :options="{ view: 'files', multiple: false, mimeTypes: ['image/*'], upload: true }"
+     :labels="pickerLabels"
+     @picked="applyPicked"
+   />
+   ```
+
+   `applyPicked(files: PickedFile[])` keeps each `id` and the fields the app
+   stores; `toFileAttachment(files[0])` bridges to `FileImage`/`AttachmentGrid`.
+   For LightBeam's artwork panel, check `file.isPublic` and surface the same
+   refusal message as before; a private file still needs sharing before it is
+   stored.
+3. Replace upload buttons/forms with `FileUpload` (dropzone in a panel,
+   `variant="button"` in a toolbar), bind `parentId` to the destination folder
+   and set `indexed` false only for one-off attachment uploads. Bind
+   `@uploaded` to append the returned `DriveFile`; remove local XHR/FormData
+   upload code and `FileReader` proofing.
+4. Delete the now-unused iframe plumbing in each app: the dynamic
+   `snfs-picker.js` loader, `postMessage` listeners, picker grant/token/code
+   requests, `PickerFile` wire types, `SNFS_ORIGIN`/`PICKER_FRAME_URL` constants
+   and the app's local picker override. Keep the SnFS drive's own `/picker`
+   page only for external third-party embeds until they migrate; first-party
+   apps no longer reference it.
+5. Cover the change with the app's existing tests and a narrow-viewport check.
+   `FilePicker` is covered by the shared package tests for browsing, filters,
+   selection persistence, uploads and cancel; app tests assert how the emitted
+   `PickedFile` maps into the app's stored reference.
+6. Keep `configureIsland` once at boot. Do not create a new `DriveClient` per
+   click; one per deployment shares headers, credentials and unauthorized
+   handling.
 
 ## 12. Governance
 
 - **Tokens and classes** live in `src/styles/theme.css` and the layer files
-  `chrome.css`, `shell.css`, `markdown.css`, `media.css` (and `index.css` for
-  the Tailwind/daisyUI wiring). A new color, radius, easing or semantic role is
+  `chrome.css`, `shell.css`, `markdown.css`, `media.css`, `files.css` (and
+  `index.css` for the Tailwind/daisyUI wiring). A new color, radius, easing or
+  semantic role is
   proposed there first, with its values in both themes. Shared API, config,
   file, lightbox and markdown helpers live in `src/lib/` and are exported from
   `src/index.ts`.
@@ -1044,7 +1241,7 @@ app's drive/sticker deployment before mounting the app.
   that require app edits are minor or major per semver and are noted in the
   adopting app's lockfile bump.
 - **Reviews**: check the `catalog/` before and after; a screen that breaks a
-  rule in §19 of the catalog (the "Before a pull request" checklist) is a
+  rule in §20 of the catalog (the "Before a pull request" checklist) is a
   proposal for a shared change, not a local exception.
 
 ## 13. Reference map
@@ -1056,15 +1253,17 @@ app's drive/sticker deployment before mounting the app.
 | Shell classes (app shell, sidebar, drawer, side nav) | `src/styles/shell.css` |
 | Markdown reading surface and custom elements | `src/styles/markdown.css` |
 | Attachment, file image and lightbox classes | `src/styles/media.css` |
+| File picker and upload classes | `src/styles/files.css` |
 | Complete stylesheet entry for apps | `src/styles/index.css` |
 | Components and package entry | `src/components/`, `src/index.ts` |
 | Shared console prop types and theme contract | `src/types.ts` |
 | Chrome, shell and media contracts | `src/types/chrome.ts`, `src/types/shell.ts`, `src/types/media.ts` |
 | API client, fleet config and URL helpers | `src/lib/api.ts`, `src/lib/config.ts`, `src/lib/files.ts` |
+| Drive client, picker browser and upload queue | `src/lib/drive.ts`, `src/lib/driveFiles.ts`, `src/lib/picker.ts`, `src/lib/upload.ts` |
 | Markdown pipeline and plugins | `src/lib/markdown/` |
 | Lightbox store | `src/lib/lightbox.ts` |
 | Package docs and component tables | `README.md` |
-| Live catalog and interaction proof | `catalog/` (Foundations, Chrome, Layout, Components, Markdown, Media, Rules) |
+| Live catalog and interaction proof | `catalog/` (Foundations, Chrome, Layout, Components, Markdown, Media, Files, Rules) |
 | Stargate principles, flows and shells | `LightHouse/internal/stargate/docs/design-system.md` |
 | SnFS explorer and picker rules | `LightHouse/internal/filesystem/web/docs/design-system.md` |
 | Express release console rules | `LightBeam/internal/express/docs/DESIGN_SYSTEM.md` |

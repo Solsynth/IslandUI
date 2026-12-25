@@ -336,6 +336,37 @@ describe('api client', () => {
     }
   })
 
+  it('attaches default headers per request while letting callers override them', async () => {
+    fetchMock.mockImplementation(async () => jsonResponse({ ok: true }))
+    const client = createApiClient({
+      headers: () => ({ Authorization: 'Bearer default', 'X-Trace': 'trace_1' }),
+    })
+
+    await client.request('/me', { headers: { Authorization: 'Bearer override' } })
+    await client.requestForm('/token', { grant_type: 'authorization_code' })
+
+    const first = callOf(0)
+    expect(first.headers.get('Authorization')).toBe('Bearer override')
+    expect(first.headers.get('X-Trace')).toBe('trace_1')
+    const second = callOf(1)
+    expect(second.headers.get('Authorization')).toBe('Bearer default')
+    expect(second.headers.get('Content-Type')).toBe('application/x-www-form-urlencoded')
+  })
+
+  it('parses the proxied-upload hint from an error body', async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse(
+        { error: 'Pool cannot sign', use_proxied_upload: true },
+        { status: 400, statusText: 'Bad Request' },
+      ),
+    )
+    const client = createApiClient()
+    const caught = (await client.request('/upload').catch((error: unknown) => error)) as ApiError
+    expect(caught).toBeInstanceOf(ApiError)
+    expect(caught.status).toBe(400)
+    expect(caught.useProxiedUpload).toBe(true)
+  })
+
   it('does not call onUnauthorized for non-401 failures', async () => {
     fetchMock.mockResolvedValueOnce(
       jsonResponse(

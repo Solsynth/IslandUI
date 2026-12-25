@@ -31,10 +31,10 @@ type __VLS_Props = {
 declare const __VLS_export: import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {
     header: boolean;
     height: string;
+    variant: "columns" | "rows" | "feed";
     columns: number[];
     rows: number;
     rules: boolean;
-    variant: "columns" | "rows" | "feed";
     compact: boolean;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
 declare const _default: typeof __VLS_export;

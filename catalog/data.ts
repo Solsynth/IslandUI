@@ -89,4 +89,7 @@ export const componentExports = [
   ['LoadingSkeleton', 'Column, row and feed placeholders'],
   ['UserAvatar', 'Round identity mark with initials fallback'],
   ['AppMark', 'Square mark with monogram or glyph fallback'],
+  ['FilePicker', 'Native drive picker dialog: folders, search, upload, filters'],
+  ['FileUpload', 'Dropzone or button uploader with a progress, cancel and retry queue'],
+  ['createDriveClient', 'Drive API transport for listing, breadcrumbs and uploads'],
 ]

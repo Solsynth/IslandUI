@@ -58,7 +58,7 @@ declare const __VLS_template: () => {
 type __VLS_Slots = ReturnType<typeof __VLS_template>['__VLS_Slots'];
 declare const __VLS_base: import("vue").DefineComponent<__VLS_Props & __VLS_ModelProps, {
     focus: () => void | undefined;
-    el: import("vue").Ref<HTMLSelectElement | HTMLInputElement | HTMLTextAreaElement | null, HTMLSelectElement | HTMLInputElement | HTMLTextAreaElement | null>;
+    el: import("vue").Ref<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null, HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null>;
 }, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     "update:modelValue": (value: string | number) => any;
 }, string, import("vue").PublicProps, Readonly<__VLS_Props & __VLS_ModelProps> & Readonly<{
