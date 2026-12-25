@@ -995,20 +995,33 @@ Each service's Dockerfile builds the SPA from a module-scoped context
 that points outside that context works locally but fails image builds and
 frozen-lockfile installs in CI. Choose one of:
 
-1. **Git repository (chosen):** the package lives at
+1. **Gitea npm registry (chosen):** the package is published to
+   `https://src.solsynth.dev/api/packages/SoSYS/npm/` under
+   `@solsynth/island-ui`. Add the scoped registry and a read token to the
+   project `.npmrc` (token from a machine-level secret or environment
+   substitution, never committed):
+
+   ```ini
+   @solsynth:registry=https://src.solsynth.dev/api/packages/SoSYS/npm/
+   //src.solsynth.dev/api/packages/SoSYS/npm/:_authToken=${GITEA_TOKEN}
+   ```
+
+   Then depend on an exact version (`"@solsynth/island-ui": "0.3.1"`) and
+   refresh the lockfile. Readers need `read:package`; publishers need
+   `write:package`. No build scripts run on install.
+2. **Git tag fallback:** the same repository is
    `https://src.solsynth.dev/SoSYS/IslandUI.git` (mirrored at
-   `github.com/Solsynth/IslandUI`); anonymous HTTPS reads let bun/npm/pnpm
-   fetch the tag tarball with no credentials. Depend on a tagged revision and
-   refresh the lockfile:
+   `github.com/Solsynth/IslandUI`) with anonymous HTTPS reads.
+   `dist/` is committed per release, so a tag works with bun/npm/pnpm and no
+   credentials:
 
    ```
-   "@solsynth/island-ui": "git+https://src.solsynth.dev/SoSYS/IslandUI.git#v0.3.0"
+   "@solsynth/island-ui": "git+https://src.solsynth.dev/SoSYS/IslandUI.git#v0.3.1"
    ```
 
-   `dist/` is committed per release (run `bun run build` before tagging), so
-   the install runs no build scripts and works under bun, npm and pnpm alike.
-   Tag every release; never depend on a branch name in an app.
-2. **Vendored tarball (bridge):** `npm pack` in `IslandUI`, commit the
+   Use this when a Docker build must stay credential-free; never depend on a
+   branch name in an app.
+3. **Vendored tarball (bridge):** `npm pack` in `IslandUI`, commit the
    tarball under the consuming app's `web/vendor/` directory and depend on
    `file:./vendor/island-ui-x.y.z.tgz`. It stays inside the Docker context
    and works with `bun install --frozen-lockfile`.
@@ -1019,8 +1032,8 @@ committed.
 
 ### 11.2 Migration steps (any console)
 
-1. Add the package dependency (pinned Git tag) and update the lockfile
-   (`bun install`).
+1. Add the package dependency (pinned registry version, or the tagged Git
+   fallback) and update the lockfile (`bun install`).
 2. In `src/assets/main.css`, replace the shared prefix — daisyUI theme
    plugins, `@theme`, base layer, and the shared component classes — with
    `@import "@solsynth/island-ui/styles.css";`. Keep font imports in `main.ts` and
@@ -1083,21 +1096,22 @@ other consumers use vue-router and need no change.
 
 ### 11.4 Suggested rollout
 
-1. Tag `v0.3.0` in the IslandUI repository (or vendor the tarball into the
-   first app as a bridge).
+1. Publish `v0.3.1` to the Gitea npm registry (`npm publish`; the tagged Git
+   fallback stays available), or vendor the tarball into the first app as a
+   bridge.
 2. **Stargate web + portal** first: they are identical copies and the source
    of the design doc; verify both themes, admin pages and the sign-in flows.
 3. **Express**, the largest divergence (release console + developer portal),
    then **Elecpostal**, **Valve** and **SnFS**. SnFS intentionally gets the
    shared ramp and field sizes; review its file explorer at both viewports.
- 4. **FloatLand** last: its theme already matches; migrate the eight
-    `components/console` files, pass `NuxtLink` to `TabBox`, then swap the
-    markdown and attachment stack for the shared components (§11.5).
- 5. Replace iframe pickers and ad-hoc uploads with the native
-    `FilePicker`/`FileUpload` (§11.6): remove `snfs-picker` script loading,
-    postMessage plumbing, grant fetches and copied upload code.
- 6. After each app is green, delete its local duplicate files in the same
-    commit as the import switch; do not leave re-export shims.
+4. **FloatLand** last: its theme already matches; migrate the eight
+   `components/console` files, pass `NuxtLink` to `TabBox`, then swap the
+   markdown and attachment stack for the shared components (§11.5).
+5. Replace iframe pickers and ad-hoc uploads with the native
+   `FilePicker`/`FileUpload` (§11.6): remove `snfs-picker` script loading,
+   postMessage plumbing, grant fetches and copied upload code.
+6. After each app is green, delete its local duplicate files in the same
+   commit as the import switch; do not leave re-export shims.
 
 ### 11.5 Adopting the v0.2.0 layers
 

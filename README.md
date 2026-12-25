@@ -24,8 +24,25 @@ IslandUI/
 
 ## Install
 
+The package is published to the Solar Network Gitea npm registry. Add the
+scoped registry and a Gitea token in the project's `.npmrc`, then install:
+
+```ini
+@solsynth:registry=https://src.solsynth.dev/api/packages/SoSYS/npm/
+//src.solsynth.dev/api/packages/SoSYS/npm/:_authToken=${GITEA_TOKEN}
+```
+
 ```sh
 bun add @solsynth/island-ui
+```
+
+The token needs `read:package` for installs (and `write:package` to publish).
+Keep the token in your environment or a machine-level `.npmrc`, never in the
+repository. When a machine cannot reach or authenticate to the registry, the
+Git tag remains available as a fallback:
+
+```sh
+bun add "@solsynth/island-ui@git+https://src.solsynth.dev/SoSYS/IslandUI.git#v0.3.1"
 ```
 
 Peer requirements: `vue ^3.5`, `tailwindcss ^4`, `daisyui ^5`. Fonts stay
@@ -362,35 +379,28 @@ bun run catalog:build # static catalog into catalog/dist
 bun run type-check    # vue-tsc --noEmit
 ```
 
-## Installing from Git
+## Publishing and Git fallback
 
-The package lives in its own repository,
+The package lives at
 [`SoSYS/IslandUI`](https://src.solsynth.dev/SoSYS/IslandUI) (mirrored at
-[`Solsynth/IslandUI`](https://github.com/Solsynth/IslandUI)), and is consumed
-as a Git dependency, so isolated Docker builds stay intact — the installer
-fetches the package the same way it fetches any registry package, no sibling
-paths. The repository allows anonymous HTTPS reads, so installs need no
-credentials; contributors push over SSH.
-
-```sh
-bun add "@solsynth/island-ui@git+https://src.solsynth.dev/SoSYS/IslandUI.git#v0.3.0"
-```
-
-Releasing is a version bump and a tag:
+[`Solsynth/IslandUI`](https://github.com/Solsynth/IslandUI)). The npm registry
+at `https://src.solsynth.dev/api/packages/SoSYS/npm/` is the primary install
+channel; `publishConfig.registry` points there, so releases publish with:
 
 ```sh
 cd IslandUI
 bun run check          # type-check, tests, library build, catalog build
-npm version minor      # 0.3.0 → 0.4.0 (or patch for fixes)
+npm version patch      # 0.3.1 → 0.3.2 (or minor for features)
+npm publish
 git push origin main --tags && git push github main --tags
 ```
 
-Then move each app's dependency to the new tag (`#v0.3.1`) and refresh the
-lockfile. `dist/` is committed at each release, so a Git install needs no
-build scripts — `bun run build` before `git commit` when cutting a release.
-Pin a tag, not a branch, in every app so installs are reproducible. If a
-machine cannot reach the Git server, pack the tarball and vendor it inside
-the consuming app's `web/` directory (`file:./vendor/…`) as a bridge.
+Set a Gitea token with `write:package` in a machine-level `.npmrc` (not in the
+repo), then move each app's dependency to the new version and refresh its
+lockfile. `dist/` is committed as well, so a tagged Git install still works
+without build scripts when a machine cannot use the registry; pack the
+tarball into the consuming app's `web/vendor/` as a last-resort bridge. Pin
+an exact version or tag in every app so installs are reproducible.
 
 ## Migrating an existing console
 
@@ -398,7 +408,8 @@ the consuming app's `web/` directory (`file:./vendor/…`) as a bridge.
 shared replacements and lists the rollout order per web project. The short
 version:
 
-1. Add the Git dependency (pinned tag); refresh the lockfile.
+1. Add `@solsynth/island-ui` from the Gitea npm registry (pinned version) or
+   the tagged Git fallback; refresh the lockfile.
 2. Replace the shared prefix of `main.css` with
    `@import "@solsynth/island-ui/styles.css";`.
 3. Switch theme names to `THEME_NAMES` (`console` / `console-light`).
