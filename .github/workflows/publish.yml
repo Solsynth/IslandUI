@@ -46,14 +46,21 @@ jobs:
       - name: Install
         run: bun install --frozen-lockfile
       - name: Pack release tarball
-        run: npm pack --pack-destination release
+        run: |
+          mkdir -p release
+          npm pack --pack-destination release
       - name: Publish package
         run: npm publish ./release/solsynth-island-ui-*.tgz
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Attach tarball to GitHub Release
         if: github.ref_type == 'tag'
-        run: gh release create "$GITHUB_REF_NAME" release/*.tgz --title "Island UI $GITHUB_REF_NAME" --generate-notes --verify-tag
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" release/*.tgz --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" release/*.tgz --title "Island UI $GITHUB_REF_NAME" --generate-notes --verify-tag
+          fi
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Verify registry install

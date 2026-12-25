@@ -43,9 +43,9 @@ registry, every tagged release attaches `solsynth-island-ui-<version>.tgz` to
 its GitHub Release as a credential-free fallback:
 
 ```sh
-curl -fsSL -o solsynth-island-ui-0.3.3.tgz \
-  https://github.com/Solsynth/IslandUI/releases/download/v0.3.3/solsynth-island-ui-0.3.3.tgz
-bun add ./solsynth-island-ui-0.3.3.tgz
+curl -fsSL -o solsynth-island-ui-0.3.4.tgz \
+  https://github.com/Solsynth/IslandUI/releases/download/v0.3.4/solsynth-island-ui-0.3.4.tgz
+bun add ./solsynth-island-ui-0.3.4.tgz
 ```
 
 Peer requirements: `vue ^3.5`, `tailwindcss ^4`, `daisyui ^5`. Fonts stay
@@ -397,7 +397,7 @@ pushing both remotes:
 
 ```sh
 cd IslandUI
-npm version patch      # 0.3.3 → 0.3.4 (or minor for features)
+npm version patch      # 0.3.4 → 0.3.5 (or minor for features)
 git push origin main --tags && git push github main --tags
 ```
 

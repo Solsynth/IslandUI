@@ -154,7 +154,7 @@ const visibleObjects = computed(() => {
     <a class="cat-brand" href="#top" aria-label="Island UI, home">
       <SignalMark class="cat-brand-glyph" />
       <span class="cat-brand-name">Island UI</span>
-      <span class="cat-version">v0.3.3</span>
+      <span class="cat-version">v0.3.4</span>
     </a>
     <div class="cat-top-tools">
       <a class="cat-top-link" href="#checklist">Checklist</a>
@@ -214,7 +214,7 @@ const visibleObjects = computed(() => {
         </div>
 
         <div class="cat-bench">
-          <ConsolePanel title="Calibration bench" description="The shared controls, live" note="v0.3.3">
+          <ConsolePanel title="Calibration bench" description="The shared controls, live" note="v0.3.4">
             <div class="cat-stack">
               <TabBox
                 :tabs="benchTabs"
@@ -323,7 +323,7 @@ const visibleObjects = computed(() => {
       <RulesSection />
 
       <footer class="cat-foot">
-        <span>Island UI v0.3.3 · @solsynth/island-ui</span>
+        <span>Island UI v0.3.4 · @solsynth/island-ui</span>
         <span>
           Guidelines live in <code class="font-mono">island-ui/docs/ui-guidelines.md</code>
         </span>
