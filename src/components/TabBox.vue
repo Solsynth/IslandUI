@@ -38,8 +38,8 @@ const root = ref<HTMLElement | null>(null)
 
 const tabClass = (current: boolean) =>
   current
-    ? 'bg-raised font-semibold text-base-content shadow-[0_1px_2px_rgb(0_0_0_/_0.06)]'
-    : 'font-medium text-faint hover:text-base-content'
+    ? 'bg-base-300 font-semibold text-base-content shadow-[0_1px_2px_rgb(0_0_0_/_0.08)]'
+    : 'font-semibold text-faint hover:bg-base-300/45 hover:text-dim'
 
 /**
  * The strip scrolls instead of wrapping once the tabs are wider than the card,
@@ -80,7 +80,7 @@ onBeforeUnmount(() => resize?.disconnect())
 <template>
   <nav
     ref="root"
-    class="flex w-fit max-w-full gap-0.5 overflow-x-auto rounded-card bg-base-200/60 p-1 scrollbar-none"
+    class="flex w-fit max-w-full gap-0.5 overflow-x-auto rounded-full bg-base-200/75 p-1 scrollbar-none"
     :class="flush ? '' : 'mb-6'"
     :aria-label="label"
   >
@@ -89,7 +89,7 @@ onBeforeUnmount(() => resize?.disconnect())
         :is="link"
         v-if="tab.to"
         :to="tab.to"
-        class="whitespace-nowrap rounded-control px-3.5 py-1.5 text-2xs tracking-[0.02em] transition-colors"
+        class="whitespace-nowrap rounded-full px-3.5 py-1.5 text-[12.5px] transition-colors"
         :class="tabClass(active === tab.key)"
         :aria-current="active === tab.key ? 'page' : undefined"
       >
@@ -98,7 +98,7 @@ onBeforeUnmount(() => resize?.disconnect())
       <button
         v-else
         type="button"
-        class="whitespace-nowrap rounded-control px-3.5 py-1.5 text-2xs tracking-[0.02em] transition-colors"
+        class="whitespace-nowrap rounded-full px-3.5 py-1.5 text-[12.5px] transition-colors"
         :class="tabClass(active === tab.key)"
         :aria-pressed="active === tab.key"
         @click="emit('select', tab.key)"

@@ -35,8 +35,8 @@ describe('TabBox', () => {
     const link = wrapper.find('a')
     expect(link.attributes('href')).toBe('/releases')
     expect(link.attributes('aria-current')).toBe('page')
-    expect(link.classes()).toContain('bg-raised')
-    expect(wrapper.find('button').classes()).not.toContain('bg-raised')
+    expect(link.classes()).toContain('bg-base-300')
+    expect(wrapper.find('button').classes()).not.toContain('bg-base-300')
   })
 
   it('carries the bottom rhythm unless flush', () => {

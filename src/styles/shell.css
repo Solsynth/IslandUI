@@ -140,12 +140,15 @@
       top: 0;
       z-index: 1;
       flex-shrink: 0;
-      width: 15rem;
+      width: 16.5rem;
       max-width: none;
-      height: 100%;
+      height: calc(100% - 1.5rem);
+      margin-block: 0.75rem;
+      margin-inline-start: 0.75rem;
       transform: none;
+      border-radius: var(--radius-card);
       background: color-mix(in oklab, var(--color-raised) 85%, transparent);
-      border-inline-end: 1px solid color-mix(in oklab, var(--color-line-soft) 60%, transparent);
+      border-inline-end: 0;
     }
 
     /* The rail collapses to icon width; labels hide through SideNav's state. */

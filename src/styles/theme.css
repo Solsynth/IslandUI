@@ -156,6 +156,7 @@
   --radius-chip: 12px;
   --radius-input: 16px;
   --radius-control: 16px;
+  --radius-capsule: 999px;
   --radius-card: 20px;
   --radius-sheet: 28px;
 
@@ -246,13 +247,12 @@
   /* ── Text roles ─────────────────────────────────────────────────────── */
 
   .eyebrow {
-    @apply text-2xs uppercase tracking-[0.14em] text-faint;
+    @apply text-[11px] font-semibold text-faint;
   }
 
-  /* A caption above a group of fields or alternative actions. It speaks in
-     the eyebrow's voice and carries the gap to what follows. */
+  /* A caption above a group of fields or alternative actions. */
   .field-label {
-    @apply mb-2.5 text-2xs uppercase tracking-[0.14em] text-faint;
+    @apply mb-2 block text-[11px] font-semibold text-faint;
   }
 
   /* Human voice: guidance, descriptions and empty states. Sans is the default
@@ -386,10 +386,9 @@
   .ledger th {
     padding: 0 14px 8px 0;
     color: var(--color-faint);
-    font-size: 10.5px;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
     white-space: nowrap;
   }
 
@@ -499,32 +498,8 @@
     background-color: color-mix(in oklab, var(--field-fill) 60%, var(--color-base-100));
   }
 
-  /* The legend notches the outline's top edge for the floated caption. */
   .field-legend {
-    float: unset;
-    display: block;
-    width: auto;
-    padding: 0;
-    height: 11px;
-    font-size: var(--field-label-float);
-    line-height: 11px;
-    visibility: hidden;
-    max-width: 0.01px;
-    white-space: nowrap;
-    overflow: hidden;
-    transition: max-width 150ms cubic-bezier(0, 0, 0.2, 1);
-  }
-
-  .field-legend > span {
-    padding: 0 4px;
-    display: inline-block;
-    opacity: 0;
-    visibility: visible;
-  }
-
-  .field.is-floated .field-legend,
-  .field:focus-within .field-legend {
-    max-width: 1000px;
+    display: none;
   }
 
   .field-control {
@@ -543,9 +518,13 @@
     color: var(--color-base-content);
     font-family: var(--font-sans);
     font-size: 13.5px;
-    line-height: var(--field-height);
+    line-height: 1.4;
     caret-color: var(--color-primary);
     transition: color 150ms ease;
+  }
+
+  .field:not(.field-bare) .field-control {
+    padding: var(--field-text-top) var(--field-inset) var(--field-text-bottom);
   }
 
   .field.has-suffix .field-control,
@@ -568,30 +547,39 @@
   }
 
   .field-md {
-    --field-height: 44px;
-    --field-inset: 14px;
+    --field-height: 52px;
+    --field-inset: 16px;
     --field-label-rest: 13.5px;
     --field-label-float: 10.5px;
+    --field-label-top: 7px;
+    --field-text-top: 21px;
+    --field-text-bottom: 7px;
   }
 
   .field-sm {
-    --field-height: 40px;
-    --field-inset: 13px;
+    --field-height: 48px;
+    --field-inset: 14px;
     --field-label-rest: 13px;
     --field-label-float: 10px;
+    --field-label-top: 6px;
+    --field-text-top: 19px;
+    --field-text-bottom: 5px;
   }
 
   .field-xs {
-    --field-height: 32px;
-    --field-inset: 10px;
+    --field-height: 38px;
+    --field-inset: 11px;
     --field-label-rest: 12px;
     --field-label-float: 9px;
+    --field-label-top: 4px;
+    --field-text-top: 15px;
+    --field-text-bottom: 3px;
   }
 
   .field textarea.field-control {
     block-size: auto;
     min-block-size: calc(var(--field-height) * 2);
-    padding-block: 10px;
+    padding-block: var(--field-text-top) 10px;
     line-height: 1.5;
     resize: vertical;
   }
@@ -616,16 +604,16 @@
   .field-label-float {
     position: absolute;
     z-index: 2;
-    inset-inline-start: calc(var(--field-inset) - 4px);
+    inset-inline-start: var(--field-inset);
     inset-block-start: 50%;
     translate: 0 -50%;
     color: var(--color-faint);
     font-size: var(--field-label-rest);
     font-weight: 500;
-    line-height: 1;
+    line-height: 1.2;
     pointer-events: none;
     transform-origin: left center;
-    padding: 0 4px;
+    padding: 0;
     transition:
       inset-block-start 160ms cubic-bezier(0.2, 0.7, 0.2, 1),
       translate 160ms cubic-bezier(0.2, 0.7, 0.2, 1),
@@ -634,11 +622,11 @@
       color 160ms ease;
   }
 
-  /* The caption rises to the top border for a value or focus. */
+  /* The caption rises inside the top of the field for a value or focus. */
   .field.is-floated .field-label-float,
   .field:focus-within .field-label-float {
-    inset-block-start: 0;
-    translate: 0 -50%;
+    inset-block-start: var(--field-label-top);
+    translate: 0 0;
     font-size: var(--field-label-float);
     font-weight: 600;
     letter-spacing: 0.03em;
@@ -782,7 +770,7 @@
   .btn {
     @apply font-sans text-[13px] font-semibold tracking-[0.005em];
     border-width: 0;
-    border-radius: var(--radius-control);
+    border-radius: var(--radius-capsule);
     box-shadow: none;
     transition:
       background-color var(--duration-base) var(--ease-out),
@@ -796,19 +784,20 @@
     transform: translateY(1px) scale(0.985);
   }
 
-  /* `btn-outline` is the one control that keeps a line, because the line is
-     the whole point of the variant. */
   .btn-outline {
-    border-width: 1px;
-    border-color: var(--color-line);
+    border-width: 0;
+    background: color-mix(in oklab, var(--color-base-200) 78%, transparent);
+    color: var(--color-dim);
   }
 
-  /* Square buttons follow the same corner rather than becoming circles: a
-     circle is a different shape language, and the icon tiles read as part of
-     the same family as the fields. */
+  .btn-outline:hover {
+    background: var(--color-base-300);
+    color: var(--color-base-content);
+  }
+
   .btn-square,
   .btn-circle {
-    border-radius: var(--radius-control);
+    border-radius: var(--radius-capsule);
   }
 
   .btn-ghost {
@@ -843,10 +832,105 @@
      rectangle without an outline, so it sits beside a field without competing
      with a button. Selection lights it rather than outlining it. */
   .chip {
-    @apply inline-flex items-center gap-1.5 rounded-chip bg-base-200/70 px-3 py-1.5 text-2xs text-dim;
+    @apply inline-flex items-center gap-1.5 rounded-full bg-base-200/70 px-2.5 py-1 text-2xs text-dim;
     transition:
       background-color var(--duration-base) var(--ease-out),
       color var(--duration-base) var(--ease-out);
+  }
+
+  .console-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.625rem 0.875rem;
+    border-radius: var(--radius-chip);
+    background-color: color-mix(in oklab, var(--color-base-300) 45%, transparent);
+    padding: 0.75rem 0.875rem;
+    transition: background-color var(--duration-fast) var(--ease-out);
+  }
+
+  .console-row:hover {
+    background-color: color-mix(in oklab, var(--color-base-300) 70%, transparent);
+  }
+
+  .search-field {
+    display: flex;
+    min-width: 0;
+    flex: 1 1 14rem;
+    align-items: center;
+    gap: 0.55rem;
+    height: 2.5rem;
+    padding-inline: 0.85rem;
+    border-radius: var(--radius-capsule);
+    background: var(--field-fill);
+    color: var(--color-faint);
+    transition:
+      background-color var(--duration-fast) var(--ease-out),
+      box-shadow var(--duration-fast) var(--ease-out);
+  }
+
+  .search-field:hover {
+    background: var(--field-fill-hover);
+  }
+
+  .search-field:focus-within {
+    background: var(--field-fill-focus);
+    box-shadow: inset 0 0 0 2px var(--color-primary);
+  }
+
+  .search-field input {
+    min-width: 0;
+    flex: 1;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--color-base-content);
+    font-family: var(--font-sans);
+    font-size: 13px;
+  }
+
+  .search-field input::placeholder {
+    color: color-mix(in oklab, var(--color-faint) 80%, transparent);
+  }
+
+  .search-field input[type='search']::-webkit-search-cancel-button,
+  .search-field input[type='search']::-webkit-search-decoration {
+    appearance: none;
+    display: none;
+  }
+
+  .search-field-sm {
+    height: 2rem;
+    gap: 0.4rem;
+    padding-inline: 0.7rem;
+  }
+
+  .search-field-sm input {
+    font-size: 12px;
+  }
+
+  .search-field-sm .search-icon {
+    width: 0.85rem;
+    height: 0.85rem;
+  }
+
+  .search-clear {
+    display: grid;
+    width: 1.25rem;
+    height: 1.25rem;
+    flex-shrink: 0;
+    place-items: center;
+    border-radius: var(--radius-capsule);
+    color: var(--color-faint);
+    transition:
+      background-color var(--duration-fast) var(--ease-out),
+      color var(--duration-fast) var(--ease-out);
+  }
+
+  .search-clear:hover {
+    background: color-mix(in oklab, var(--color-base-300) 70%, transparent);
+    color: var(--color-base-content);
   }
 
   a.chip:hover,

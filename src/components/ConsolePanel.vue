@@ -40,11 +40,11 @@ const slots = useSlots()
 <template>
   <section
     class="overflow-hidden rounded-card"
-    :class="tone === 'danger' ? 'bg-error/8' : 'bg-base-200/50'"
+    :class="tone === 'danger' ? 'bg-error/8' : 'bg-base-200/55'"
   >
     <header
       v-if="title || description || note || slots.header"
-      class="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 px-6 pb-1.5 pt-5"
+      class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-5 pb-1.5 pt-4"
     >
       <div class="flex min-w-0 flex-1 items-start gap-3">
         <span
@@ -55,19 +55,25 @@ const slots = useSlots()
           <component :is="icon" aria-hidden="true" />
         </span>
         <div class="min-w-0 flex-1">
-          <h2
-            v-if="title"
-            class="text-2xs font-semibold uppercase tracking-[0.16em] text-dim"
-          >
-            {{ title }}
-          </h2>
+          <div class="flex flex-wrap items-baseline gap-x-2.5">
+            <h2
+              v-if="title"
+              class="text-[12.5px] font-semibold text-base-content"
+            >
+              {{ title }}
+            </h2>
+            <span v-if="note" class="shrink-0 font-mono text-[11px] tabular-nums text-faint">
+              {{ note }}
+            </span>
+          </div>
           <p v-if="description" class="mt-1 text-2xs leading-relaxed text-faint">
             {{ description }}
           </p>
         </div>
       </div>
-      <span v-if="note" class="shrink-0 text-2xs tabular-nums text-faint">{{ note }}</span>
-      <slot name="header" />
+      <div v-if="slots.header" class="ml-auto flex flex-wrap items-center justify-end gap-1.5">
+        <slot name="header" />
+      </div>
     </header>
     <div
       :class="
@@ -75,12 +81,12 @@ const slots = useSlots()
           ? title || description || note || slots.header
             ? 'pb-4'
             : ''
-          : 'px-6 py-5'
+          : 'px-5 py-4'
       "
     >
       <slot />
     </div>
-    <footer v-if="slots.footer" class="px-6 pb-4 pt-1">
+    <footer v-if="slots.footer" class="bg-base-200/40 px-5 py-3">
       <slot name="footer" />
     </footer>
   </section>

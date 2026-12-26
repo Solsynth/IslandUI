@@ -23,6 +23,7 @@ import MarkdownContent from './components/MarkdownContent.vue'
 import MediaThumb from './components/MediaThumb.vue'
 import PageFooter from './components/PageFooter.vue'
 import PageHeader from './components/PageHeader.vue'
+import SearchField from './components/SearchField.vue'
 import SideNav from './components/SideNav.vue'
 import StatusNotice from './components/StatusNotice.vue'
 import TabBox from './components/TabBox.vue'
@@ -54,6 +55,7 @@ export {
   MediaThumb,
   PageFooter,
   PageHeader,
+  SearchField,
   SideNav,
   StatusNotice,
   TabBox,
@@ -184,6 +186,7 @@ export const components = {
   UiMediaThumb: MediaThumb,
   UiPageFooter: PageFooter,
   UiPageHeader: PageHeader,
+  UiSearchField: SearchField,
   UiSideNav: SideNav,
   UiStatusNotice: StatusNotice,
   UiTabBox: TabBox,

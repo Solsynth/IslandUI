@@ -19,7 +19,7 @@ describe('ConsolePanel', () => {
     expect(wrapper.text()).toContain('3 active')
     expect(wrapper.text()).toContain('Body')
     expect(wrapper.text()).toContain('Footer')
-    expect(wrapper.classes()).toContain('bg-base-200/50')
+    expect(wrapper.classes()).toContain('bg-base-200/55')
   })
 
   it('drops the header when nothing heads the panel and tints danger panels', () => {
