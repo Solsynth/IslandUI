@@ -61,7 +61,7 @@ Lucide for its public app chrome).
 | Project | Stack notes | Theme names before | Shared CSS before | Local copies of shared components |
 | --- | --- | --- | --- | --- |
 | `LightHouse/internal/stargate/web` | Vue 3 + Vite SPA, vue-i18n, Pinia | `stargate`, `stargate-light` | 1214 lines | TextField, ConsolePanel, PageHeader, TabBox, StatusNotice, EmptyState, IconButton, CopyButton, ConfirmAction, AppMark, AccountAvatar, LoadingSkeleton |
-| `LightHouse/internal/stargate/portal` | Vite SPA, vue-i18n, Pinia, Cloudflare Pages | `stargate`, `stargate-light` | 1160 lines | Same copies as Stargate web, plus its own charts, data table and admin rail components |
+| `Portal` (extracted from `LightHouse/internal/stargate/portal`) | Vite SPA, vue-i18n, Pinia, Cloudflare Pages | Adopted `console`, `console-light` (`THEME_NAMES`) | Imports `@solsynth/island-ui/styles.css` | Shared components adopted; app owns AdminRail, moderation pages, charts, data table and tickets |
 | `LightHouse/internal/filesystem/web` | Vite SPA, vue-i18n, Pinia | `snfs`, `snfs-light` | 1503 lines | TextField, ConsolePanel, EmptyState, IconButton, CopyButton, AccountAvatar |
 | `LightBeam/internal/express/web` | Vite SPA, vue-i18n, Pinia | `express`, `express-light` | 1898 lines | TextField, ConsolePanel, PageHeader, TabBox, StatusNotice, IconButton, CopyButton, ConfirmAction, AppMark, LoadingSkeleton |
 | `LightBeam/internal/valve/web` | Vite SPA, Pinia | `valve`, `valve-light` | 1222 lines | TextField, ConsolePanel, PageHeader, TabBox, StatusNotice, EmptyState, IconButton, CopyButton, ConfirmAction, AccountAvatar |
@@ -1085,7 +1085,7 @@ committed.
 | Project | Theme change | Replace (delete local files) | Keep app-owned |
 | --- | --- | --- | --- |
 | `LightHouse/internal/stargate/web` | `stargate*` → `THEME_NAMES` | TextField, ConsolePanel, PageHeader, TabBox + `tab.ts`, StatusNotice, EmptyState, IconButton, CopyButton, ConfirmAction, AppMark, AccountAvatar, LoadingSkeleton; optionally local header/nav/footer → `AppBar`/`AppBarNav`/`AccountMenu`/`PageFooter` (§11.5) | Centered sheet and elevation, captcha/QR/provider marks, admin charts, tickets, wallet; notice store deadlines |
-| `LightHouse/internal/stargate/portal` | `stargate*` → `THEME_NAMES` | Same set as Stargate web (identical copies) | AdminRail, charts (`ActivityBars`, `StatSparkline`, `StatTile`), data (`DataTable`, `DataValue`, `DataBlock`), tickets, admin CSS |
+| `Portal` (extracted from `LightHouse/internal/stargate/portal`) | Adopted `stargate*` → `THEME_NAMES` | Shared console parts, chrome (`AppBar` + `AccountMenu` + `PageFooter`), native `FilePicker`; local copies deleted | AdminRail, moderation pages, charts (`ActivityBars`, `StatSparkline`, `StatTile`), data (`DataTable`, `DataValue`, `DataBlock`), tickets |
 | `LightHouse/internal/filesystem/web` | `snfs*` → `THEME_NAMES` (ramp shifts to the shared one) | TextField, ConsolePanel, EmptyState, IconButton, CopyButton, AccountAvatar | App shell/sidebar, file views (table/grid/column/waterfall), preview components, picker embed/SDK, volume instrument, `.seg`/menu classes, `.brand-mark` asset |
 | `LightBeam/internal/express/web` | `express*` → `THEME_NAMES` | TextField, ConsolePanel, PageHeader, TabBox, StatusNotice, IconButton, CopyButton, ConfirmAction, AppMark, LoadingSkeleton; top bar/sidebar → `AppShell`/`SideNav`/`AppBar` (§11.5) | `ledger-stack`/`ledger-cards`/`.row-list`, release/artifact panels, MediaThumb/ArtworkPanel, view transitions, portal views, marketplace CSS |
 | `LightBeam/internal/valve/web` | `valve*` → `THEME_NAMES` | TextField, ConsolePanel, PageHeader, TabBox, StatusNotice, EmptyState, IconButton, CopyButton, ConfirmAction, AccountAvatar | Workspace shell/views, workspace mark (switch to `AppMark`), billing CSS, i18n-free copy updates |
@@ -1101,8 +1101,10 @@ other consumers use vue-router and need no change.
 1. Push tag `v0.3.4` to GitHub; the `Publish` Actions workflow tests, publishes
    to GitHub Packages, attaches the release tarball and verifies the registry
    install (or vendor that tarball into the first app as a bridge).
-2. **Stargate web + portal** first: they are identical copies and the source
-   of the design doc; verify both themes, admin pages and the sign-in flows.
+2. **Stargate web** next: the extracted `Portal` is the completed
+   reference adoption (shared styles, chrome, native FilePicker and notice
+   store); bring Stargate web to the same set and verify both themes, admin
+   pages and the sign-in flows.
 3. **Express**, the largest divergence (release console + developer portal),
    then **Elecpostal**, **Valve** and **SnFS**. SnFS intentionally gets the
    shared ramp and field sizes; review its file explorer at both viewports.
