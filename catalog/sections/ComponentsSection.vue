@@ -426,6 +426,11 @@ function settle(confirmed: boolean, done: string, dismissed: string) {
         >
           <button type="button" class="btn btn-error btn-sm">Delete account</button>
         </ConsolePanel>
+        <ConsolePanel title="Build cache" note="2.4 GB" :icon="Folder16">
+          <p class="voice" style="margin: 0">
+            With no description the title centers against the icon tile and actions.
+          </p>
+        </ConsolePanel>
       </div>
     </SpecEntry>
 

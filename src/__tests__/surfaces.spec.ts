@@ -22,6 +22,22 @@ describe('ConsolePanel', () => {
     expect(wrapper.classes()).toContain('bg-base-200/55')
   })
 
+  it('centers the header when the description is empty or absent', () => {
+    const withDescription = mount(ConsolePanel, {
+      props: { title: 'Sessions', description: 'Devices signed in to this account' },
+    })
+    expect(withDescription.find('header').classes()).toContain('items-baseline')
+    expect(withDescription.find('header > div').classes()).toContain('items-start')
+
+    const empty = mount(ConsolePanel, { props: { title: 'Sessions', description: '' } })
+    expect(empty.find('header').classes()).toContain('items-center')
+    expect(empty.find('header > div').classes()).toContain('items-center')
+
+    const absent = mount(ConsolePanel, { props: { title: 'Sessions' } })
+    expect(absent.find('header').classes()).toContain('items-center')
+    expect(absent.find('header > div').classes()).toContain('items-center')
+  })
+
   it('drops the header when nothing heads the panel and tints danger panels', () => {
     const wrapper = mount(ConsolePanel, { props: { tone: 'danger', flush: true }, slots: { default: 'Bare' } })
     expect(wrapper.find('header').exists()).toBe(false)

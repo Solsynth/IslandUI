@@ -44,9 +44,13 @@ const slots = useSlots()
   >
     <header
       v-if="title || description || note || slots.header"
-      class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-5 pb-1.5 pt-4"
+      class="flex flex-wrap justify-between gap-x-3 gap-y-1 px-5 pb-1.5 pt-4"
+      :class="description ? 'items-baseline' : 'items-center'"
     >
-      <div class="flex min-w-0 flex-1 items-start gap-3">
+      <div
+        class="flex min-w-0 flex-1 gap-3"
+        :class="description ? 'items-start' : 'items-center'"
+      >
         <span
           v-if="icon"
           class="icon-tile"

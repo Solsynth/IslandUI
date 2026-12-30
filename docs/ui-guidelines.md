@@ -534,11 +534,13 @@ default (options for a select), `suffix`, `action`. Exposes `focus()` and
 
 ### Surfaces
 
-**`ConsolePanel`** — the only grouped-region shell. Props: `title`,
+ **`ConsolePanel`** — the only grouped-region shell. Props: `title`,
 `description`, `note`, `icon` (a component rendered in an `.icon-tile`),
 `tone` (`default` | `danger`), `flush`. Slots: default, `header`, `footer`.
-The default body uses `px-6 py-5`; `flush` drops the inset for full-bleed
-lists. The danger tone tints the whole panel with `error/8`.
+When `description` is absent the title centers vertically against the icon
+and header actions, so no subtitle line is reserved. The default body uses
+`px-5 py-4`; `flush` drops the inset for full-bleed lists. The danger tone
+tints the whole panel with `error/8`.
 
 **`PageHeader`** — one per route. Props: `title`, `description`. Slots:
 `meta` (under the description) and `actions` (right-aligned, wraps under the
